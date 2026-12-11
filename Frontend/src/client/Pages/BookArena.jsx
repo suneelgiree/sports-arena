@@ -42,6 +42,14 @@ const BookArena = () => {
     fetchArenaDetails();
   }, [id]);
 
+  // Show today's slots straight away instead of an empty box
+  useEffect(() => {
+    const today = todayLocal();
+    setSelectedDate(today);
+    fetchAvailableSlots(today);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
   const fetchAvailableSlots = async (date) => {
     setFetchingSlots(true);
     setFetchError(null);
@@ -65,17 +73,31 @@ const BookArena = () => {
 
   const handleDateChange = (e) => {
     const inputDate = e.target.value;
-    const today = todayLocal();
+    setBookingConfirmed(false);
+    setSelectedStartTime("");
+    setSelectedEndTime("");
 
+    // The browser fires a change for every typed digit of the year (0002, 0020, 0202 ...).
+    // Keep what was typed, but only check / load slots once the date is complete.
+    if (!inputDate) {
+      setSelectedDate("");
+      setAvailableTimes([]);
+      return;
+    }
+    if (Number(inputDate.slice(0, 4)) < 2000) {
+      setSelectedDate(inputDate);
+      return;
+    }
+
+    const today = todayLocal();
     if (inputDate < today) {
       setSelectedDate(today);
       toast.error("You cannot select a past date.");
+      fetchAvailableSlots(today);
     } else {
       setSelectedDate(inputDate);
+      fetchAvailableSlots(inputDate);
     }
-
-    fetchAvailableSlots(inputDate);
-    setBookingConfirmed(false);
   };
 
   const handleRowClick = (start) => {
@@ -223,6 +245,9 @@ const BookArena = () => {
                 Available Time Slots
               </label>
               
+              {!selectedDate && (
+                <p className="text-gray-400 text-sm py-4">Choose a date above to see the available time slots.</p>
+              )}
               {selectedDate && (
                 <>
                   {fetchingSlots ? (
