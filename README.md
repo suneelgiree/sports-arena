@@ -1,0 +1,54 @@
+# Sports Arena – Arena Booking & Opponent Finder
+
+A full-stack web app to **discover and book sports arenas** (cricksal, futsal – and any sport you add later) and to **find an opponent** for the slot you booked.
+
+**Stack:** React 18 + Vite + Redux Toolkit + Tailwind · Node.js + Express · MongoDB (Mongoose) · JWT · Docker Compose
+
+## Features
+
+| Role | What they can do |
+|------|------------------|
+| **Player** | Search arenas by sport / location / price, book hourly slots, cancel, review after playing, **post a booking as "looking for opponent"**, browse and challenge other teams, accept / reject challenges |
+| **Owner** | Add / edit / delete arenas (sport, team size, opening hours, images), see bookings and reviews |
+| **Admin** | Manage users, arenas, bookings and reviews |
+
+### Opponent finding – how it works
+1. A player books a slot, then presses **Find Opponent** in *My Bookings* (team name, skill level, players per side, fee sharing, message).
+2. The post appears on **Find Opponent** (filter by sport, skill, date, location). Phone / email are **not** shown.
+3. Other players send a request. The host sees all requests in **My Matches** and accepts one.
+4. Only after acceptance do both sides see each other's phone and email. The other requests are rejected automatically.
+5. Cancelling the booking closes the post. Posts expire when the game starts. A player can withdraw (post re-opens).
+
+### Adding another sport (e.g. basketball)
+Add one line to `Backend/Constants/Sports.js`:
+```js
+basketball: { label: "Basketball", defaultTeamSize: 5 },
+```
+The owner form, filters, badges and match pages read the list from `GET /api/sports`.
+
+## Run with Docker
+```bash
+cp .env.docker.example .env.docker      # then edit JWT_SECRET, CORS_ORIGIN, VITE_API_URL
+docker compose up --build
+cd Backend && ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='strong-pass' npm run create-admin   # inside the backend container
+```
+Frontend: http://localhost:5173 · API: http://localhost:8000 · Health: `/api/health`
+
+## Upgrading an existing Cricksy database
+```bash
+MONGODB_URI=mongodb://<host>:27017/Cricksy npm run migrate -- --cancel-duplicates
+```
+Renames `cricksals → arenas`, `cricksalArena → arena`, `cricksal → arena`, sets `sport: "cricksal"`, zero-pads times, and reports/cancels double bookings. Safe to run twice. Keep `MONGODB_URI` pointing at your old database name.
+
+## Tests
+```bash
+cd Backend
+MONGODB_URI=mongodb://127.0.0.1:27017/sports_arena_test npm run test:smoke   # needs a running MongoDB
+```
+38 end-to-end checks: auth, sports, booking rules, double-booking race, opponent flow, privacy.
+
+## Main API
+`GET /api/sports` · `GET /api/arena?sport=futsal&location=&searchTerm=&priceFrom=&priceTo=` · `GET /api/available-slots?arena=&bookingDate=YYYY-MM-DD` · `POST /api/book/:arenaId` ·
+`GET|POST /api/matches` · `POST /api/matches/:id/requests` · `PATCH /api/match-requests/:id/respond|withdraw` · `PATCH /api/matches/:id/close` · `GET /api/my/matches` · `GET /api/my/match-requests`
+
+All times are Nepal time (`APP_TIMEZONE`, default `Asia/Kathmandu`). Bookings are 1-hour slots starting on the hour; the price is always calculated by the server.

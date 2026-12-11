@@ -1,0 +1,161 @@
+// End-to-end smoke test. Needs a running MongoDB:
+//   MONGODB_URI=mongodb://127.0.0.1:27017/sports_arena_test JWT_SECRET=x PORT=8123 node tests/smoke.js
+// (set LEGACY_MONGO=1 when testing against MongoDB < 6 – it uses a compatible slot index)
+process.env.JWT_SECRET = process.env.JWT_SECRET || "test-secret";
+process.env.PORT = process.env.PORT || "8123";
+process.env.NODE_ENV = "test";
+
+const mongoose = require("mongoose");
+if (process.env.LEGACY_MONGO) mongoose.set("autoIndex", false);
+
+const assert = require("assert");
+const app = require("../server");
+const Booking = require("../model/booking");
+const Review = require("../model/review");
+const MatchRequest = require("../model/MatchRequest");
+const MatchPost = require("../model/MatchPost");
+const { updateBookingStatus } = require("../controller/booking");
+const moment = require("moment-timezone");
+
+const BASE = `http://127.0.0.1:${process.env.PORT}`;
+let passed = 0;
+const ok = (name) => { passed++; console.log("  ✔", name); };
+
+const api = async (method, path, { token, json, form } = {}) => {
+  const headers = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  let body;
+  if (json) { headers["Content-Type"] = "application/json"; body = JSON.stringify(json); }
+  if (form) body = form;
+  const res = await fetch(BASE + path, { method, headers, body });
+  let data = null;
+  try { data = await res.json(); } catch {}
+  return { status: res.status, data };
+};
+
+const PNG = Uint8Array.from(Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64"));
+
+const signup = async (first, email, role, phone) => {
+  const r = await api("POST", "/api/signup", { json: { FirstName: first, LastName: "Tester", Email: email, password: "password123", phoneNumber: phone, role } });
+  assert.strictEqual(r.status, 200, "signup " + JSON.stringify(r.data));
+  const l = await api("POST", "/api/login", { json: { Email: email, password: "password123" } });
+  assert.strictEqual(l.status, 200);
+  return l.data.token;
+};
+
+const arenaForm = (name, sport, price) => {
+  const f = new FormData();
+  f.append("name", name); f.append("sport", sport); f.append("pricePerHour", price);
+  f.append("location", "Lakeside, Pokhara"); f.append("description", "test");
+  f.append("images", new Blob([PNG], { type: "image/png" }), "a.png");
+  f.append("images", new Blob([PNG], { type: "image/png" }), "b.png");
+  return f;
+};
+
+(async () => {
+  await new Promise((r) => setTimeout(r, 1500));
+  await mongoose.connection.dropDatabase();
+
+  if (process.env.LEGACY_MONGO) {
+    await Booking.collection.createIndex({ arena: 1, bookingDate: 1, startTime: 1 },
+      { unique: true, partialFilterExpression: { status: { $gt: "cancelled" } } });
+  } else await Booking.init();
+  await Promise.all([Review.init(), MatchRequest.init(), MatchPost.init()].map((p) => p.catch?.(() => {})));
+  if (process.env.LEGACY_MONGO) await Promise.all([Review.createIndexes(), MatchRequest.createIndexes(), MatchPost.createIndexes()]);
+
+  console.log("Auth & roles");
+  const owner = await signup("Olivia", "owner@t.com", "owner", "9800000001");
+  const alice = await signup("Alice", "alice@t.com", "user", "9800000002");
+  const bob = await signup("Bobby", "bob@t.com", "user", "9800000003");
+  const carl = await signup("Carlos", "carl@t.com", "user", "9800000004");
+  ok("signup/login for owner + 3 users");
+
+  console.log("Sports & arenas");
+  let r = await api("GET", "/api/sports");
+  assert.deepStrictEqual(r.data.sports.map((s) => s.key), ["cricksal", "futsal"]); ok("GET /api/sports lists cricksal + futsal");
+  r = await api("POST", "/api/owner/arena", { token: owner, form: arenaForm("Pokhara Futsal Hub", "futsal", 1500) });
+  assert.strictEqual(r.status, 201, JSON.stringify(r.data)); const futsal = r.data;
+  assert.strictEqual(futsal.sport, "futsal"); assert.strictEqual(futsal.teamSize, 5); ok("owner creates a futsal arena (teamSize defaults to 5)");
+  r = await api("POST", "/api/owner/arena", { token: owner, form: arenaForm("Lakeside Cricksal", "cricksal", 2000) });
+  const crick = r.data; assert.strictEqual(r.status, 201);
+  r = await api("POST", "/api/owner/arena", { token: owner, form: arenaForm("Bad", "chess", 10) });
+  assert.strictEqual(r.status, 400); ok("unknown sport rejected");
+  r = await api("GET", "/api/arena?sport=futsal"); assert.strictEqual(r.data.total, 1); assert.strictEqual(r.data.arenas[0].name, "Pokhara Futsal Hub");
+  r = await api("GET", "/api/arena"); assert.strictEqual(r.data.total, 2); ok("filter by sport works");
+  r = await api("GET", "/api/arena?searchTerm=" + encodeURIComponent("(((")); assert.strictEqual(r.status, 200); ok("regex characters in search do not crash");
+  const bad = new FormData(); bad.append("name","x"); bad.append("pricePerHour","1");
+  bad.append("images", new Blob(["<?php"], { type: "text/plain" }), "x.php"); bad.append("images", new Blob(["<?php"], { type: "text/plain" }), "y.php");
+  r = await api("POST", "/api/owner/arena", { token: owner, form: bad }); assert.strictEqual(r.status, 400); ok("non-image upload rejected");
+
+  console.log("Booking bugs");
+  const day = moment.tz("Asia/Kathmandu").add(2, "days").format("YYYY-MM-DD");
+  const book = (token, arena, s, e, extra = {}) => api("POST", `/api/book/${arena._id}`, { token, json: { bookingDate: day, startTime: s, endTime: e, ...extra } });
+  r = await book(alice, futsal, "9:00", "10:00", { totalAmount: 1 });
+  assert.strictEqual(r.status, 201, JSON.stringify(r.data));
+  assert.strictEqual(r.data.booking.totalAmount, 1500); ok("price comes from the server (client sent 1, charged 1500)");
+  assert.strictEqual(r.data.booking.startTime, "09:00"); const aliceBooking = r.data.booking;
+  r = await book(bob, futsal, "09:00", "10:00"); assert.strictEqual(r.status, 409); ok("9:00-10:00 slot can no longer be double booked");
+  r = await book(bob, futsal, "9:30", "10:30"); assert.strictEqual(r.status, 400); ok("non whole-hour booking rejected");
+  r = await book(bob, futsal, "04:00", "05:00"); assert.strictEqual(r.status, 400); ok("outside opening hours rejected");
+  const yesterday = moment.tz("Asia/Kathmandu").subtract(1, "day").format("YYYY-MM-DD");
+  r = await api("POST", `/api/book/${futsal._id}`, { token: bob, json: { bookingDate: yesterday, startTime: "10:00", endTime: "11:00" } });
+  assert.strictEqual(r.status, 400); ok("past date rejected");
+  r = await api("GET", `/api/available-slots?arena=${futsal._id}&bookingDate=${day}`);
+  const nine = r.data.slots.find((s) => s.startTime === "09:00");
+  assert.strictEqual(nine.status, "booked"); assert.strictEqual(r.data.slots.find((s) => s.startTime === "10:00").status, "available");
+  ok("available-slots shows 09:00 as booked, 10:00 free");
+  const results = await Promise.all([1, 2, 3, 4, 5].map(() => book(carl, futsal, "15:00", "16:00")));
+  assert.strictEqual(results.filter((x) => x.status === 201).length, 1); ok("5 simultaneous requests for one slot -> exactly 1 booking");
+  r = await api("PATCH", `/api/booking/cancel/${results.find((x) => x.status === 201).data.bookingId}`, { token: carl });
+  assert.strictEqual(r.status, 200);
+  await updateBookingStatus();
+  const still = await Booking.findById(results.find((x) => x.status === 201).data.bookingId);
+  assert.strictEqual(still.status, "cancelled"); ok("hourly job does NOT un-cancel a cancelled booking");
+  r = await book(bob, futsal, "15:00", "16:00"); assert.strictEqual(r.status, 201); ok("a cancelled slot can be booked again");
+  const bobBooking = r.data.booking;
+
+  console.log("Opponent finding");
+  r = await api("POST", "/api/matches", { token: bob, json: { bookingId: aliceBooking._id, teamName: "X" } });
+  assert.strictEqual(r.status, 404); ok("cannot post someone else's booking");
+  r = await api("POST", "/api/matches", { token: alice, json: { bookingId: aliceBooking._id, teamName: "Lakeside FC", skillLevel: "advanced", message: "Friendly game" } });
+  assert.strictEqual(r.status, 201, JSON.stringify(r.data)); const post = r.data;
+  assert.strictEqual(post.sport, "futsal"); assert.strictEqual(post.playersPerTeam, 5); ok("alice posts her futsal booking as 'looking for opponent'");
+  r = await api("POST", "/api/matches", { token: alice, json: { bookingId: aliceBooking._id, teamName: "Dup" } });
+  assert.strictEqual(r.status, 409); ok("same booking cannot be posted twice");
+  r = await api("GET", "/api/matches?sport=futsal&skillLevel=advanced"); assert.strictEqual(r.data.posts.length, 1);
+  assert.ok(!JSON.stringify(r.data).includes("9800000002") && !JSON.stringify(r.data).includes("alice@t.com")); ok("public list works and shows NO phone/email");
+  r = await api("GET", "/api/matches?sport=cricksal"); assert.strictEqual(r.data.posts.length, 0); ok("sport filter on match list");
+  r = await api("POST", `/api/matches/${post._id}/requests`, { token: alice, json: { teamName: "Self" } }); assert.strictEqual(r.status, 400); ok("host cannot request own match");
+  r = await api("POST", `/api/matches/${post._id}/requests`, { token: owner, json: { teamName: "Own" } }); assert.strictEqual(r.status, 403); ok("owner role cannot request");
+  r = await api("POST", `/api/matches/${post._id}/requests`, { token: bob, json: { teamName: "Bob Boys", playersCount: 5 } }); assert.strictEqual(r.status, 201); const reqBob = r.data;
+  r = await api("POST", `/api/matches/${post._id}/requests`, { token: bob, json: { teamName: "Again" } }); assert.strictEqual(r.status, 409); ok("duplicate request blocked");
+  r = await api("POST", `/api/matches/${post._id}/requests`, { token: carl, json: { teamName: "Carl United" } }); assert.strictEqual(r.status, 201); const reqCarl = r.data;
+  r = await api("GET", "/api/my/matches", { token: alice });
+  assert.strictEqual(r.data.posts[0].requests.length, 2);
+  assert.ok(!JSON.stringify(r.data.posts[0].requests).includes("9800000003")); ok("host sees 2 requests, contacts still hidden while pending");
+  r = await api("PATCH", `/api/match-requests/${reqBob._id}/respond`, { token: carl, json: { action: "accept" } }); assert.strictEqual(r.status, 404); ok("only the host can accept");
+  r = await api("PATCH", `/api/match-requests/${reqBob._id}/respond`, { token: alice, json: { action: "accept" } });
+  assert.strictEqual(r.status, 200); assert.strictEqual(r.data.opponent.phoneNumber, "9800000003"); ok("host accepts Bob -> gets Bob's phone");
+  r = await api("PATCH", `/api/match-requests/${reqCarl._id}/respond`, { token: alice, json: { action: "accept" } }); assert.ok([400, 409].includes(r.status)); ok("Carl was auto-rejected; cannot accept a second opponent");
+  r = await api("GET", "/api/my/match-requests", { token: bob });
+  assert.strictEqual(r.data.requests[0].status, "accepted"); assert.strictEqual(r.data.requests[0].post.host.phoneNumber, "9800000002"); ok("Bob sees Alice's phone after acceptance");
+  r = await api("GET", "/api/my/match-requests", { token: carl }); assert.strictEqual(r.data.requests[0].status, "rejected");
+  assert.ok(!JSON.stringify(r.data).includes("9800000002")); ok("Carl (rejected) gets no contact details");
+  r = await api("GET", "/api/matches"); assert.strictEqual(r.data.posts.length, 0); ok("matched post disappears from the public list");
+  r = await api("PATCH", `/api/match-requests/${reqBob._id}/withdraw`, { token: bob }); assert.strictEqual(r.status, 200);
+  r = await api("GET", "/api/matches"); assert.strictEqual(r.data.posts.length, 1); ok("Bob withdraws -> post is open again");
+  r = await api("PATCH", `/api/booking/cancel/${aliceBooking._id}`, { token: alice }); assert.strictEqual(r.status, 200);
+  r = await api("GET", "/api/matches"); assert.strictEqual(r.data.posts.length, 0); ok("cancelling the booking closes the match post");
+  r = await api("GET", "/api/booking", { token: bob }); assert.strictEqual(r.data.upcoming.length, 1); ok("GET /api/booking has no side effects and lists Bob's upcoming game");
+
+  console.log("Misc");
+  r = await api("POST", `/api/create/arena/${futsal._id}/review`, { token: bob, json: { rating: 5, comment: "great" } });
+  assert.strictEqual(r.status, 403); ok("cannot review before the booked time has finished");
+  r = await api("DELETE", `/api/owner/arena/${futsal._id}`, { token: owner }); assert.strictEqual(r.status, 409); ok("arena with upcoming bookings cannot be deleted");
+  r = await api("DELETE", `/api/owner/arena/${crick._id}`, { token: owner }); assert.strictEqual(r.status, 200); ok("arena without bookings can be deleted");
+  r = await api("GET", "/api/owner/bookings", { token: owner }); assert.strictEqual(r.status, 200); assert.ok(r.data.bookings[0].arena.sport); ok("owner bookings list works");
+
+  console.log(`\nALL ${passed} CHECKS PASSED`);
+  process.exit(0);
+})().catch((e) => { console.error("\nFAILED:", e.message, "\n", e.stack.split("\n").slice(1, 4).join("\n")); process.exit(1); });

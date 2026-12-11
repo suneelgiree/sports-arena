@@ -1,0 +1,59 @@
+services:
+  mongodb:
+    image: mongo:6.0
+    container_name: sports-arena-mongodb
+    # No "ports:" on purpose – the database is only reachable from the other containers.
+    # (Add "127.0.0.1:27017:27017" here if you want to connect with Compass from this machine.)
+    volumes:
+      - mongodb_data:/data/db
+    restart: unless-stopped
+    networks:
+      - sports-arena-network
+
+  backend:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./Backend:/app
+      - /app/node_modules
+      - ./Backend/uploads:/app/uploads
+    env_file:
+      - .env.docker
+    depends_on:
+      - mongodb
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - sports-arena-network
+
+  frontend:
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./Frontend:/app
+      - /app/node_modules
+    env_file:
+      - .env.docker # provides VITE_API_URL
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - sports-arena-network
+
+volumes:
+  mongodb_data:
+
+networks:
+  sports-arena-network:
+    driver: bridge
