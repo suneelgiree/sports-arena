@@ -1,4 +1,4 @@
-import { APP_NAME } from "../../config/app";
+import { APP_NAME, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_DISPLAY } from "../../config/app";
 import { Link } from "react-router-dom";
 import { FaMapMarkerAlt, FaPhone, FaEnvelope, FaFacebook, FaTwitter, FaInstagram, FaLinkedin } from "react-icons/fa";
 import { motion } from "framer-motion";
@@ -114,10 +114,10 @@ const Footer = () => {
                 <div>
                   <p className="text-white font-medium mb-1">Phone</p>
                   <a 
-                    href="tel:9866296119" 
+                    href={`tel:+977${SUPPORT_PHONE}`} 
                     className="text-slate-400 hover:text-green-400 transition-colors duration-300 text-sm"
                   >
-                    +977 986-629-6119
+                    {SUPPORT_PHONE_DISPLAY}
                   </a>
                 </div>
               </div>
@@ -129,10 +129,10 @@ const Footer = () => {
                 <div>
                   <p className="text-white font-medium mb-1">Email</p>
                   <a
-                    href="mailto:book.at.sportsarena@gmail.com"
+                    href={`mailto:${SUPPORT_EMAIL}`}
                     className="text-slate-400 hover:text-purple-400 transition-colors duration-300 text-sm break-all"
                   >
-                    book.at.sportsarena@gmail.com
+                    {SUPPORT_EMAIL}
                   </a>
                 </div>
               </div>
