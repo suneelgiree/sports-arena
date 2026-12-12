@@ -108,7 +108,7 @@ const OwnerProfile = () => {
     setIsEditing(false);
   };
 
-  const defaultImage = "https://via.placeholder.com/150?text=No+Image";
+  const defaultImage = "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Crect width='150' height='150' fill='%23111827'/%3E%3Ctext x='50%25' y='54%25' font-size='16' fill='%2394a3b8' text-anchor='middle'%3ENo Image%3C/text%3E%3C/svg%3E";
 
   if (!user) {
     return (

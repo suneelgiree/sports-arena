@@ -311,7 +311,7 @@ const FindArenas = () => {
                           </button>
                           <button
                             className="bg-blue-700 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition-all duration-300 shadow-lg shadow-blue-900/30"
-                            onClick={() => navigate(`/arena/${arena._id}`)}
+                            onClick={() => navigate(`/book/${arena._id}`)}
                           >
                             Book Now
                           </button>

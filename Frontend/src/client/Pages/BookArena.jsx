@@ -9,9 +9,10 @@ import { ToastContainer, toast } from 'react-toastify';
 import { format } from 'date-fns';
 import { motion } from "framer-motion";
 import { API_BASE_URL, getImageUrl } from "../../config/api";
+import DateStrip from "../components/DateStrip";
 
 // today in the browser's own time zone (toISOString would give the UTC date)
-const todayLocal = () => new Date().toLocaleDateString("en-CA");
+const todayLocal = () => format(new Date(), "yyyy-MM-dd");
 
 const BookArena = () => {
   const { id } = useParams();
@@ -223,14 +224,7 @@ const BookArena = () => {
                 <FaCalendarAlt className="inline mr-2 text-blue-400" />
                 Select Date
               </label>
-              <input
-                type="date"
-                value={selectedDate}
-                onChange={handleDateChange}
-                className="w-full px-4 py-3 bg-black/50 border border-blue-900/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-white"
-                min={todayLocal()}
-                required
-              />
+              <DateStrip value={selectedDate} onChange={(d) => handleDateChange({ target: { value: d } })} />
             </motion.div>
 
             {/* Time Slot Selection */}
@@ -256,6 +250,14 @@ const BookArena = () => {
                     </div>
                   ) : (
                     <div className="bg-black/30 rounded-lg border border-blue-900/50 overflow-hidden">
+                      {availableTimes.length === 0 && !fetchError && (
+                        <p className="p-4 text-center text-gray-400">No time slots are set up for this arena on this date.</p>
+                      )}
+                      {availableTimes.length > 0 && availableTimes.every((x) => x.status !== "available") && (
+                        <p className="p-3 text-center text-amber-300 text-sm bg-amber-900/20">
+                          No free slots left on this date – please pick another day.
+                        </p>
+                      )}
                       <div className="overflow-x-auto">
                         <table className="w-full">
                           <thead>
@@ -282,9 +284,13 @@ const BookArena = () => {
                                 </td>
                                 <td className="px-4 py-3">
                                   {slot.status === "available" ? (
-                                    <FaCheckCircle className="text-green-400" />
+                                    <span className="inline-flex items-center gap-2 text-green-400 text-sm">
+                                      <FaCheckCircle /> Available
+                                    </span>
                                   ) : (
-                                    <FaTimesCircle className="text-red-400" />
+                                    <span className="inline-flex items-center gap-2 text-red-400 text-sm">
+                                      <FaTimesCircle /> {slot.reason === "past" ? "Time passed" : "Booked"}
+                                    </span>
                                   )}
                                 </td>
                               </tr>

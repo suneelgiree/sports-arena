@@ -71,25 +71,17 @@ const Signup = () => {
         }, 2000);
       }
     } catch (error) {
-      if (error.response?.data?.error) {
-        setErrorMessage("Email already exists");
-      } else if (error.response?.data?.errors) {
-        const firstError = error.response.data.errors[0];
-        if (firstError.params === "FirstName" || firstError.params === "LastName") {
-          setErrorMessage("Names must be at least 3 characters");
-        } else if (firstError.params === "password") {
-          setErrorMessage("Password must be at least 8 characters");
-        } else if (firstError.params === "Email") {
-          setErrorMessage("Please enter a valid email address.");
-        } else if (firstError.params === "phoneNumber") {
-          setErrorMessage("Phone number is already in use.");
-        } else if (firstError.params === "role") {
-          setErrorMessage("Invalid role selected.");
-        } else {
-          setErrorMessage("An error occurred. Please try again.");
-        }
+      const data = error.response?.data;
+      if (data?.errors?.length) {
+        // Joi validation errors: show the server's own wording
+        setErrorMessage(data.errors[0].msg.replace(/"/g, ""));
+      } else if (Array.isArray(data?.error) && data.error.length) {
+        // e.g. "Email is already in use." / "Phone number is already in use."
+        setErrorMessage(data.error[0]);
+      } else if (data?.msg) {
+        setErrorMessage(data.msg);
       } else {
-        setErrorMessage(error.response?.data?.msg || "An error occurred. Please try again.");
+        setErrorMessage("Cannot reach the server. Please try again.");
       }
     } finally {
       setLoading(false);
@@ -387,7 +379,7 @@ const Signup = () => {
                 className="text-center px-8"
               >
                 <h3 className="text-blue-400 text-2xl font-bold mb-3">Join the Sports Arena Community Today</h3>
-                <p className="text-gray-300 text-sm font-medium">Connect with players and venues near you</p>
+                <p className="text-gray-300 text-sm font-medium">Book arenas and find opponents near you</p>
               </motion.div>
             </div>
           </div>

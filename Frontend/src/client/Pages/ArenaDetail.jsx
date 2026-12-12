@@ -118,7 +118,7 @@ const ArenaDetail = () => {
             transition={{ duration: 0.6 }}
           >
             <img
-              src={getImageUrl(arena.images?.[0]) || "/placeholder.jpg"}
+              src={getImageUrl(arena.images?.[0])}
               alt={`${arena.name} view 1`}
               className="w-full h-[415px] object-cover rounded-lg shadow-2xl"
             />
@@ -144,16 +144,18 @@ const ArenaDetail = () => {
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.6 }}
           >
-            <div className="grid grid-cols-2 gap-4">
-              {[1, 2, 3, 4].map((i) => (
-                <img
-                  key={i}
-                  src={getImageUrl(arena.images?.[i]) || "/placeholder.jpg"}
-                  alt={`${arena.name} view ${i + 1}`}
-                  className="w-full h-[200px] object-cover rounded-lg shadow-lg hover:shadow-xl transition-shadow duration-300"
-                />
-              ))}
-            </div>
+            {arena.images?.length > 1 && (
+              <div className="grid grid-cols-2 gap-4">
+                {arena.images.slice(1, 5).map((img, i) => (
+                  <img
+                    key={img}
+                    src={getImageUrl(img)}
+                    alt={`${arena.name} view ${i + 2}`}
+                    className="w-full h-[200px] object-cover rounded-lg shadow-lg hover:shadow-xl transition-shadow duration-300"
+                  />
+                ))}
+              </div>
+            )}
 
             {/* Sticky Contact & Location Card */}
             <div className="modern-card sticky top-6">

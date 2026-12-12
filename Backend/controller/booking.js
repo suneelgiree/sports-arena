@@ -155,6 +155,7 @@ const getAvailableSlots = async (req, res, next) => {
         endTime,
         price: arena.pricePerHour,
         status: isBooked || isPast ? "booked" : "available",
+        reason: isBooked ? "booked" : isPast ? "past" : null,
       });
     }
 

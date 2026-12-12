@@ -22,12 +22,14 @@ const handleServerError = (error, req, res, next) => {
   }
 
   if (error.code === 11000) {
-    return res.status(409).send({ msg: "Duplicate value", error: "That record already exists." });
+    const field = Object.keys(error.keyPattern || error.keyValue || {})[0];
+    const label = { Email: "Email", phoneNumber: "Phone number" }[field] || "A value";
+    return res.status(409).send({ msg: `${label} is already in use.`, error: [`${label} is already in use.`] });
   }
 
   res.status(500).send({
-    msg: "Server error",
-    error: process.env.NODE_ENV === "production" ? "An unexpected error occurred" : error.message,
+    msg: "Server error. Please try again later.",
+    detail: process.env.NODE_ENV === "production" ? undefined : error.message,
   });
 };
 
