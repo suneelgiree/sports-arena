@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { FaMapMarkerAlt, FaStar, FaEye } from "react-icons/fa";
 import { motion } from "framer-motion";
-// import Footer from "../components/Footer";
+import Footer from "../components/Footer";
 import Hero from "../components/Hero";
 import { API_BASE_URL, getImageUrl } from "../../config/api";
 import SportBadge from "../components/SportBadge";
@@ -229,7 +229,7 @@ const Home = () => {
           </button>
         </motion.div>
       </div>
-      {/* <Footer /> */}
+      <Footer />
     </div>
   );
 };

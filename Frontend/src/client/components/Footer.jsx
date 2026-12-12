@@ -1,6 +1,6 @@
-import { APP_NAME, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_DISPLAY } from "../../config/app";
+import { APP_NAME, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_DISPLAY, SUPPORT_ADDRESS } from "../../config/app";
 import { Link } from "react-router-dom";
-import { FaMapMarkerAlt, FaPhone, FaEnvelope, FaFacebook, FaTwitter, FaInstagram, FaLinkedin } from "react-icons/fa";
+import { FaMapMarkerAlt, FaPhone, FaEnvelope } from "react-icons/fa";
 import { motion } from "framer-motion";
 
 const Footer = () => {
@@ -29,28 +29,6 @@ const Footer = () => {
               </p>
             </div>
             
-            {/* Social Media */}
-            <div>
-              <h4 className="font-semibold text-lg text-white mb-4">Connect With Us</h4>
-              <div className="flex gap-4">
-                {[
-                  { icon: FaFacebook, color: "hover:text-blue-500" },
-                  { icon: FaTwitter, color: "hover:text-sky-400" },
-                  { icon: FaInstagram, color: "hover:text-pink-500" },
-                  { icon: FaLinkedin, color: "hover:text-blue-600" }
-                ].map((social, index) => (
-                  <motion.a
-                    key={index}
-                    href="#"
-                    className={`w-12 h-12 bg-slate-800/50 border border-slate-700/50 rounded-lg flex items-center justify-center text-slate-400 ${social.color} transition-all duration-300 hover:bg-slate-700/50 hover:border-slate-600/50 hover:scale-110`}
-                    whileHover={{ y: -2 }}
-                    whileTap={{ scale: 0.95 }}
-                  >
-                    <social.icon className="text-xl" />
-                  </motion.a>
-                ))}
-              </div>
-            </div>
           </motion.div>
 
           {/* Quick Links */}
@@ -68,8 +46,7 @@ const Footer = () => {
                 { to: "/opponents", label: "Find Opponent" },
                 { to: "/mybooking", label: "My Bookings" },
                 { to: "/about", label: "About Us" },
-                { to: "/contact", label: "Contact" },
-                { to: "/help", label: "Help & Support" }
+                { to: "/contact", label: "Contact" }
               ].map((link, index) => (
                 <li key={index}>
                   <Link
@@ -101,8 +78,8 @@ const Footer = () => {
                 <div>
                   <p className="text-white font-medium mb-1">Address</p>
                   <p className="text-slate-400 text-sm leading-relaxed">
-                    Balkumari, Lalitpur<br />
-                    Nepal
+                    {SUPPORT_ADDRESS[0]}<br />
+                    {SUPPORT_ADDRESS[1]}
                   </p>
                 </div>
               </div>
@@ -157,9 +134,6 @@ const Footer = () => {
               </Link>
               <Link to="/terms" className="text-slate-500 hover:text-blue-400 transition-colors duration-300">
                 Terms of Service
-              </Link>
-              <Link to="/cookies" className="text-slate-500 hover:text-blue-400 transition-colors duration-300">
-                Cookie Policy
               </Link>
             </div>
           </div>

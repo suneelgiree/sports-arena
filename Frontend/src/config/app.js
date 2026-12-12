@@ -3,6 +3,7 @@ export const APP_NAME = "Sports Arena";
 export const SUPPORT_EMAIL = "suneelgiri641@gmail.com";
 export const SUPPORT_PHONE = "9849042183"; // as dialled inside Nepal
 export const SUPPORT_PHONE_DISPLAY = "+977 984-904-2183";
+export const SUPPORT_ADDRESS = ["Balkumari, Lalitpur", "Nepal"];
 
 // Used until /api/sports has answered (and if it ever fails)
 export const FALLBACK_SPORTS = [
