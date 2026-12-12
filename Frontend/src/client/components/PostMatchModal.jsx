@@ -3,7 +3,7 @@ import PropTypes from "prop-types";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { API_BASE_URL } from "../../config/api";
-import { SKILL_LEVELS, COST_SHARING } from "../../config/app";
+import { SKILL_LEVELS, COST_SHARING, costTerms, MONEY_NOTE } from "../../config/app";
 
 // Lets the person who booked a slot publish it as "looking for an opponent".
 const PostMatchModal = ({ booking, onClose, onCreated }) => {
@@ -76,6 +76,8 @@ const PostMatchModal = ({ booking, onClose, onCreated }) => {
           <select className={inputCls} value={form.costSharing} onChange={set("costSharing")}>
             {COST_SHARING.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
           </select>
+          <p className="text-xs text-emerald-300 mt-2">{costTerms(form.costSharing, booking.totalAmount)}</p>
+          <p className="text-xs text-gray-500 mt-1">{MONEY_NOTE}</p>
         </div>
 
         <div>

@@ -8,7 +8,29 @@ const { escapeRegex, clampInt } = require("../utils/helpers");
 const { slotMoment, nowInTz, parseDateOnly, normalizeTime } = require("../utils/time");
 
 const SKILLS = ["beginner", "intermediate", "advanced"];
-const COSTS = ["host_pays", "split_equally"];
+const COSTS = ["host_pays", "split_equally", "loser_pays"];
+const OUTCOMES = ["host_won", "opponent_won", "draw"];
+
+const gameFinished = (post) => slotMoment(post.bookingDate, post.endTime).isSameOrBefore(nowInTz());
+
+// How much the opponent has to pay the host (the host booked, so the host pays the venue).
+// null = not known yet (loser_pays and the result is not confirmed).
+const opponentOwes = (post) => {
+  const fee = post.courtFee || 0;
+  if (post.costSharing === "host_pays") return 0;
+  if (post.costSharing === "split_equally") return Math.round(fee / 2);
+  const r = post.result;
+  if (r?.status !== "confirmed") return null;
+  if (r.outcome === "host_won") return fee; // opponent lost -> pays everything
+  if (r.outcome === "opponent_won") return 0; // host lost -> host bears everything
+  return Math.round(fee / 2); // draw -> split
+};
+
+const decorate = (post) => {
+  post.gameFinished = gameFinished(post);
+  post.opponentOwes = post.status === "matched" ? opponentOwes(post) : null;
+  return post;
+};
 
 const POST_POPULATE = [
   { path: "arena", select: "name location images sport pricePerHour teamSize" },
@@ -139,6 +161,8 @@ const createPost = async (req, res, next) => {
       teamName,
       skillLevel,
       costSharing,
+      courtFee: booking.totalAmount,
+      result: { hostReport: null, opponentReport: null, outcome: null, status: "none" },
       playersPerTeam: Number(req.body.playersPerTeam) || arena.teamSize,
       message: clean(req.body.message) || undefined,
       status: "open",
@@ -195,7 +219,10 @@ const getMyPosts = async (req, res, next) => {
       if (!byPost.has(key)) byPost.set(key, []);
       byPost.get(key).push(r);
     }
-    posts.forEach((p) => (p.requests = byPost.get(String(p._id)) || []));
+    posts.forEach((p) => {
+      p.requests = byPost.get(String(p._id)) || [];
+      decorate(p);
+    });
 
     res.json({ posts });
   } catch (err) {
@@ -209,6 +236,9 @@ const closePost = async (req, res, next) => {
     const post = await MatchPost.findOne({ _id: req.params.id, host: req.user._id });
     if (!post) return res.status(404).json({ message: "Match post not found" });
     if (post.status === "closed") return res.status(400).json({ message: "Post is already closed" });
+    if (post.status === "matched" && gameFinished(post)) {
+      return res.status(400).json({ message: "This game has already been played." });
+    }
 
     post.status = "closed";
     post.acceptedRequest = null;
@@ -343,6 +373,7 @@ const getMyRequests = async (req, res, next) => {
 
     for (const r of requests) {
       if (!r.post) continue;
+      decorate(r.post);
       r.post.host = r.status === "accepted" ? withContact(r.post.host) : withoutContact(r.post.host);
     }
     res.json({ requests: requests.filter((r) => r.post) });
@@ -362,6 +393,12 @@ const withdrawRequest = async (req, res, next) => {
     }
 
     const wasAccepted = request.status === "accepted";
+    if (wasAccepted) {
+      const post = await MatchPost.findById(request.post);
+      if (post && gameFinished(post)) {
+        return res.status(400).json({ message: "This game has already been played." });
+      }
+    }
     request.status = "withdrawn";
     await request.save();
 
@@ -378,8 +415,61 @@ const withdrawRequest = async (req, res, next) => {
   }
 };
 
+// PATCH /api/matches/:id/result   { outcome: "host_won" | "opponent_won" | "draw" }
+// Either team reports after the game. Two matching reports confirm the result.
+const reportResult = async (req, res, next) => {
+  try {
+    const { outcome } = req.body;
+    if (!OUTCOMES.includes(outcome)) {
+      return res.status(400).json({ message: `outcome must be one of: ${OUTCOMES.join(", ")}` });
+    }
+    if (!validId(req.params.id)) return res.status(404).json({ message: "Match not found" });
+
+    const post = await MatchPost.findById(req.params.id).populate("acceptedRequest");
+    if (!post) return res.status(404).json({ message: "Match not found" });
+
+    const isHost = String(post.host) === String(req.user._id);
+    const isOpponent = post.acceptedRequest && String(post.acceptedRequest.requester) === String(req.user._id);
+    if (!isHost && !isOpponent) return res.status(404).json({ message: "Match not found" });
+
+    if (post.status !== "matched") {
+      return res.status(400).json({ message: "Only a match with a confirmed opponent can have a result." });
+    }
+    if (!gameFinished(post)) {
+      return res.status(400).json({ message: "You can report the result after the game has finished." });
+    }
+
+    const r = post.result;
+    if (r.status === "confirmed") {
+      return res.status(400).json({ message: "The result has already been confirmed by both teams." });
+    }
+    if (isHost) r.hostReport = outcome;
+    else r.opponentReport = outcome;
+
+    if (r.hostReport && r.opponentReport) {
+      if (r.hostReport === r.opponentReport) {
+        r.outcome = r.hostReport;
+        r.status = "confirmed";
+      } else {
+        r.outcome = null;
+        r.status = "disputed";
+      }
+    } else {
+      r.outcome = null;
+      r.status = "pending";
+    }
+    await post.save();
+
+    const plain = post.toObject();
+    res.json({ result: plain.result, opponentOwes: opponentOwes(plain) });
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   listPosts,
+  reportResult,
   getPost,
   createPost,
   getMyPosts,

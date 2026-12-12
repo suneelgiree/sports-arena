@@ -17,7 +17,10 @@ A full-stack web app to **discover and book sports arenas** (cricksal, futsal �
 2. The post appears on **Find Opponent** (filter by sport, skill, date, location). Phone / email are **not** shown.
 3. Other players send a request. The host sees all requests in **My Matches** and accepts one.
 4. Only after acceptance do both sides see each other's phone and email. The other requests are rejected automatically.
-5. Cancelling the booking closes the post. Posts expire when the game starts. A player can withdraw (post re-opens).
+5. **Who pays the court fee** is chosen when posting: split equally, host pays, or **loser pays**. The terms are shown to challengers before they send a request.
+6. After the game both teams report who won. Two matching answers confirm the result and the app shows who owes what (loser pays: the losing team covers the whole fee, a draw splits it). If the answers differ, the result stays "disputed" until they agree.
+   *The app only records the agreement – money is settled directly between the teams. There is deliberately no real-money betting.*
+7. Cancelling the booking closes the post. Posts expire when the game starts. A player can withdraw (post re-opens).
 
 ### Adding another sport (e.g. basketball)
 Add one line to `Backend/Constants/Sports.js`:
@@ -45,10 +48,10 @@ Renames `cricksals → arenas`, `cricksalArena → arena`, `cricksal → arena`,
 cd Backend
 MONGODB_URI=mongodb://127.0.0.1:27017/sports_arena_test npm run test:smoke   # needs a running MongoDB
 ```
-38 end-to-end checks: auth, sports, booking rules, double-booking race, opponent flow, privacy.
+48 end-to-end checks: auth, sports, booking rules, double-booking race, opponent flow, privacy, loser-pays and result reporting.
 
 ## Main API
 `GET /api/sports` · `GET /api/arena?sport=futsal&location=&searchTerm=&priceFrom=&priceTo=` · `GET /api/available-slots?arena=&bookingDate=YYYY-MM-DD` · `POST /api/book/:arenaId` ·
-`GET|POST /api/matches` · `POST /api/matches/:id/requests` · `PATCH /api/match-requests/:id/respond|withdraw` · `PATCH /api/matches/:id/close` · `GET /api/my/matches` · `GET /api/my/match-requests`
+`GET|POST /api/matches` · `POST /api/matches/:id/requests` · `PATCH /api/match-requests/:id/respond|withdraw` · `PATCH /api/matches/:id/close` · `PATCH /api/matches/:id/result` · `GET /api/my/matches` · `GET /api/my/match-requests`
 
 All times are Nepal time (`APP_TIMEZONE`, default `Asia/Kathmandu`). Bookings are 1-hour slots starting on the hour; the price is always calculated by the server.

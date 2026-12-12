@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { API_BASE_URL } from "../../config/api";
-import { SKILL_LEVELS, labelOf } from "../../config/app";
+import { SKILL_LEVELS, labelOf, costTerms, MONEY_NOTE } from "../../config/app";
 import SportBadge from "../components/SportBadge";
 
 const authHeaders = () => ({ headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } });
@@ -38,6 +38,88 @@ const Contact = ({ person, title }) => (
 );
 
 Contact.propTypes = { person: PropTypes.object.isRequired, title: PropTypes.string };
+
+// After the game both teams say who won. Two matching answers confirm the result.
+const ResultPanel = ({ post, role, hostName, oppName, onDone }) => {
+  const [busy, setBusy] = useState(false);
+  const result = post.result || { status: "none" };
+  const myReport = role === "host" ? result.hostReport : result.opponentReport;
+  const nameOf = (outcome) => (outcome === "host_won" ? hostName : outcome === "opponent_won" ? oppName : null);
+
+  // "We won" means host_won for the host, opponent_won for the opponent
+  const options = [
+    { label: "We won", value: role === "host" ? "host_won" : "opponent_won" },
+    { label: "They won", value: role === "host" ? "opponent_won" : "host_won" },
+    { label: "Draw", value: "draw" },
+  ];
+
+  const report = async (outcome) => {
+    setBusy(true);
+    try {
+      await axios.patch(`${API_BASE_URL}/api/matches/${post._id}/result`, { outcome }, authHeaders());
+      toast.success("Result saved");
+      onDone();
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Could not save the result.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const owes = post.opponentOwes;
+  const settlement =
+    owes === null || owes === undefined
+      ? null
+      : owes > 0
+      ? `${oppName} pays Rs ${owes} to ${hostName}.`
+      : `${hostName} covers the full court fee (Rs ${post.courtFee}).`;
+
+  return (
+    <div className="mt-3 rounded-lg border border-blue-900/50 bg-black/30 p-3 text-sm">
+      <p className="text-gray-300">{costTerms(post.costSharing, post.courtFee)}</p>
+
+      {result.status === "confirmed" && (
+        <p className="mt-2 text-emerald-300 font-semibold">
+          Final result: {result.outcome === "draw" ? "Draw" : `${nameOf(result.outcome)} won`}
+        </p>
+      )}
+      {settlement && post.gameFinished && <p className="mt-1 text-white">💰 {settlement}</p>}
+
+      {post.gameFinished && result.status !== "confirmed" && (
+        <div className="mt-3">
+          <p className="text-gray-300 mb-2">Game finished – who won?</p>
+          <div className="flex flex-wrap gap-2">
+            {options.map((o) => (
+              <button
+                key={o.value}
+                disabled={busy}
+                onClick={() => report(o.value)}
+                className={`px-4 py-1 rounded border text-white disabled:opacity-50 ${
+                  myReport === o.value ? "bg-emerald-700 border-emerald-400" : "bg-slate-800 border-slate-600 hover:bg-slate-700"
+                }`}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+          {result.status === "pending" && myReport && <p className="mt-2 text-amber-300">Waiting for the other team to confirm.</p>}
+          {result.status === "disputed" && (
+            <p className="mt-2 text-red-300">The two answers do not match. Please talk to each other and update your answer.</p>
+          )}
+        </div>
+      )}
+      <p className="mt-2 text-xs text-gray-500">{MONEY_NOTE}</p>
+    </div>
+  );
+};
+
+ResultPanel.propTypes = {
+  post: PropTypes.object.isRequired,
+  role: PropTypes.string.isRequired,
+  hostName: PropTypes.string,
+  oppName: PropTypes.string,
+  onDone: PropTypes.func.isRequired,
+};
 
 const MyMatches = () => {
   const navigate = useNavigate();
@@ -131,7 +213,7 @@ const MyMatches = () => {
                     </div>
                     <div className="text-right space-y-2">
                       <Pill status={post.status} />
-                      {post.status !== "closed" && (
+                      {post.status !== "closed" && !(post.status === "matched" && post.gameFinished) && (
                         <div><button onClick={() => closePost(post._id)} className="text-sm text-red-400 hover:text-red-300 underline">Close post</button></div>
                       )}
                     </div>
@@ -156,7 +238,12 @@ const MyMatches = () => {
                             <Pill status={r.status} />
                           )}
                         </div>
-                        {r.status === "accepted" && <Contact person={r.requester} title="Your opponent – contact them to confirm details" />}
+                        {r.status === "accepted" && (
+                          <>
+                            <Contact person={r.requester} title="Your opponent – contact them to confirm details" />
+                            <ResultPanel post={post} role="host" hostName={post.teamName} oppName={r.teamName} onDone={load} />
+                          </>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -184,12 +271,17 @@ const MyMatches = () => {
                   </div>
                   <div className="text-right space-y-2">
                     <Pill status={r.status} />
-                    {["pending", "accepted"].includes(r.status) && (
+                    {["pending", "accepted"].includes(r.status) && !r.post.gameFinished && (
                       <div><button onClick={() => withdraw(r._id)} className="text-sm text-red-400 hover:text-red-300 underline">Withdraw</button></div>
                     )}
                   </div>
                 </div>
-                {r.status === "accepted" && <Contact person={r.post.host} title="You are in! Host contact" />}
+                {r.status === "accepted" && (
+                  <>
+                    <Contact person={r.post.host} title="You are in! Host contact" />
+                    <ResultPanel post={r.post} role="opponent" hostName={r.post.teamName} oppName={r.teamName} onDone={load} />
+                  </>
+                )}
               </motion.div>
             ))}
           </div>

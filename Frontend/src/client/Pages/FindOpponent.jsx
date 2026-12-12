@@ -7,7 +7,7 @@ import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { API_BASE_URL, getImageUrl } from "../../config/api";
 import useSports from "../../config/useSports";
-import { SKILL_LEVELS, COST_SHARING, labelOf } from "../../config/app";
+import { SKILL_LEVELS, COST_SHARING, labelOf, costTerms, MONEY_NOTE } from "../../config/app";
 import SportBadge from "../components/SportBadge";
 
 const inputCls =
@@ -146,7 +146,7 @@ const FindOpponent = () => {
                       <div className="flex flex-wrap gap-2 text-xs">
                         <span className="px-2 py-1 rounded bg-slate-800 text-gray-300">{labelOf(SKILL_LEVELS, post.skillLevel)}</span>
                         <span className="px-2 py-1 rounded bg-slate-800 text-gray-300">{post.playersPerTeam} per side</span>
-                        <span className="px-2 py-1 rounded bg-slate-800 text-gray-300">{labelOf(COST_SHARING, post.costSharing)}</span>
+                        <span className="px-2 py-1 rounded bg-slate-800 text-gray-300">{labelOf(COST_SHARING, post.costSharing)}{post.costSharing === "loser_pays" ? ` · Rs ${post.courtFee}` : ""}</span>
                       </div>
                       {post.message && <p className="text-sm text-gray-400 italic">“{post.message}”</p>}
                       {post.pendingRequests > 0 && (
@@ -182,6 +182,10 @@ const FindOpponent = () => {
             <h3 className="text-2xl font-bold text-white">Challenge {requesting.teamName}</h3>
             <p className="text-sm text-gray-400">
               {requesting.arena?.name} · {new Date(requesting.bookingDate).toISOString().slice(0, 10)} · {requesting.startTime} - {requesting.endTime}
+            </p>
+            <p className="text-sm text-emerald-300 bg-emerald-900/20 border border-emerald-500/30 rounded-lg p-3">
+              {costTerms(requesting.costSharing, requesting.courtFee)}
+              <span className="block text-xs text-gray-400 mt-1">{MONEY_NOTE}</span>
             </p>
             <input className={`${inputCls} w-full`} placeholder="Your team name *" maxLength={40} value={form.teamName} onChange={(e) => setForm({ ...form, teamName: e.target.value })} />
             <input type="number" min="1" max="30" className={`${inputCls} w-full`} placeholder="Players" value={form.playersCount} onChange={(e) => setForm({ ...form, playersCount: e.target.value })} />

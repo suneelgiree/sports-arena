@@ -2,6 +2,7 @@ const express = require("express");
 const { checkAuthorization, isUser } = require("../middleware/auth");
 const {
   listPosts,
+  reportResult,
   getPost,
   createPost,
   getMyPosts,
@@ -22,6 +23,7 @@ router.get("/api/matches/:id", getPost);
 router.post("/api/matches", checkAuthorization, isUser, createPost);
 router.get("/api/my/matches", checkAuthorization, isUser, getMyPosts);
 router.patch("/api/matches/:id/close", checkAuthorization, isUser, closePost);
+router.patch("/api/matches/:id/result", checkAuthorization, isUser, reportResult);
 router.patch("/api/match-requests/:requestId/respond", checkAuthorization, isUser, respondToRequest);
 
 // Opponent
