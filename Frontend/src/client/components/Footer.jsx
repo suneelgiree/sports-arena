@@ -43,6 +43,7 @@ const Footer = () => {
             <ul className="space-y-4">
               {[
                 { to: "/arenas", label: "Find Arenas" },
+                { to: "/feed", label: "Challenge Feed" },
                 { to: "/opponents", label: "Find Opponent" },
                 { to: "/mybooking", label: "My Bookings" },
                 { to: "/about", label: "About Us" },

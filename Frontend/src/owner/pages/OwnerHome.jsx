@@ -6,6 +6,7 @@ import OwnerArena from './OwnerArena';
 import AllBooking from './AllBooking';
 import ArenaReview from './ArenaReview';
 import OwnerProfile from './OwnerProfile';
+import Feed from '../../client/Pages/Feed';
 
 const OwnerHome = () => {
   return (
@@ -23,6 +24,7 @@ const OwnerHome = () => {
                     <Route path="/reviews" element={< ArenaReview/>} />
                     {/* <Route path="/payments" element={< PaymentArena/>} /> */}
                     <Route path="/profile" element={< OwnerProfile/>} />
+                    <Route path="/feed" element={<Feed />} />
 
                 </Routes>
             </div>

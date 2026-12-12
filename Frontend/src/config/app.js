@@ -36,3 +36,9 @@ export const costTerms = (key, fee = 0) => {
 export const OUTCOME_LABEL = { host_won: "Host team won", opponent_won: "Opponent team won", draw: "Draw" };
 
 export const labelOf = (list, key) => list.find((i) => i.key === key)?.label || key;
+
+// Google Maps link for a feed post's venue (pin if there is one, otherwise a text search)
+export const mapsUrl = (venue, location) =>
+  location
+    ? `https://www.google.com/maps?q=${location.lat},${location.lng}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([venue?.name, venue?.address].filter(Boolean).join(" "))}`;

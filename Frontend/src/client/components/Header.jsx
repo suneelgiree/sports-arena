@@ -59,6 +59,14 @@ const Header = () => {
               Find Arenas
             </motion.li>
           </Link>
+          <Link to="/feed" className="hover:text-blue-400 transition-colors duration-300">
+            <motion.li 
+              whileHover={{ scale: 1.1, y: -2 }}
+              transition={{ duration: 0.2 }}
+            >
+              Challenge Feed
+            </motion.li>
+          </Link>
           <Link to="/opponents" className="hover:text-blue-400 transition-colors duration-300">
             <motion.li 
               whileHover={{ scale: 1.1, y: -2 }}
@@ -117,6 +125,15 @@ const Header = () => {
                           onClick={() => setIsDropdownOpen(false)}
                         >
                           My Booking
+                        </Link>
+                      </li>
+                      <li>
+                        <Link
+                          to="/my-feed"
+                          className="block px-4 py-3 text-gray-300 hover:bg-blue-900/20 hover:text-blue-400 transition-colors duration-300"
+                          onClick={() => setIsDropdownOpen(false)}
+                        >
+                          My Challenges
                         </Link>
                       </li>
                       <li>
@@ -197,6 +214,13 @@ const Header = () => {
                 onClick={() => setIsMobileMenuOpen(false)}
               >
                 Find Arenas
+              </Link>
+              <Link
+                to="/feed"
+                className="block py-2 text-gray-300 hover:text-blue-400 transition-colors duration-300"
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                Challenge Feed
               </Link>
               <Link
                 to="/opponents"

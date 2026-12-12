@@ -16,6 +16,8 @@ import ArenaDetail from './client/Pages/ArenaDetail';
 import BookArena from './client/Pages/BookArena';
 import FindArenas from './client/Pages/FindArenas';
 import FindOpponent from './client/Pages/FindOpponent';
+import Feed from './client/Pages/Feed';
+import MyFeed from './client/Pages/MyFeed';
 import { Contact, Privacy, Terms } from './client/Pages/InfoPages';
 import MyMatches from './client/Pages/MyMatches';
 import PaymentSuccess from './client/Pages/PaymentSuccess';
@@ -76,6 +78,8 @@ const App = () => {
             <Route path="/" element={<Home />} />
             <Route path="/arenas" element={<FindArenas />} />
             <Route path="/opponents" element={<FindOpponent />} />
+            <Route path="/feed" element={<Feed />} />
+            <Route path="/my-feed" element={<MyFeed />} />
             <Route path="/my-matches" element={<MyMatches />} />
             <Route path="/booking/success/" element={<PaymentSuccess/>} />
             <Route path="/UserProfile" element={<UserProfile/>} />

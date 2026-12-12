@@ -14,6 +14,9 @@ const Booking = require("../model/booking");
 const Review = require("../model/review");
 const MatchRequest = require("../model/MatchRequest");
 const MatchPost = require("../model/MatchPost");
+const FeedPost = require("../model/FeedPost");
+const FeedChallenge = require("../model/FeedChallenge");
+const FeedComment = require("../model/FeedComment");
 const { updateBookingStatus } = require("../controller/booking");
 const moment = require("moment-timezone");
 
@@ -61,8 +64,8 @@ const arenaForm = (name, sport, price) => {
     await Booking.collection.createIndex({ arena: 1, bookingDate: 1, startTime: 1 },
       { unique: true, partialFilterExpression: { status: { $gt: "cancelled" } } });
   } else await Booking.init();
-  await Promise.all([Review.init(), MatchRequest.init(), MatchPost.init()].map((p) => p.catch?.(() => {})));
-  if (process.env.LEGACY_MONGO) await Promise.all([Review.createIndexes(), MatchRequest.createIndexes(), MatchPost.createIndexes()]);
+  await Promise.all([Review.init(), MatchRequest.init(), MatchPost.init(), FeedPost.init(), FeedChallenge.init(), FeedComment.init()].map((p) => p.catch?.(() => {})));
+  if (process.env.LEGACY_MONGO) await Promise.all([Review.createIndexes(), MatchRequest.createIndexes(), MatchPost.createIndexes(), FeedPost.createIndexes(), FeedChallenge.createIndexes()]);
 
   console.log("Auth & roles");
   const owner = await signup("Olivia", "owner@t.com", "owner", "9800000001");
@@ -181,6 +184,69 @@ const arenaForm = (name, sport, price) => {
   assert.strictEqual(r.status, 400); ok("a confirmed result cannot be changed afterwards");
   r = await api("GET", "/api/my/match-requests", { token: carl });
   assert.strictEqual(r.data.requests.find((x) => x.post._id === lp._id).post.opponentOwes, 1500); ok("Carl sees what he owes in My Matches");
+
+  console.log("Challenge feed");
+  const KTM = { lat: 27.7172, lng: 85.324 }, POKHARA = { lat: 28.2096, lng: 83.9856 };
+  const soon = new Date(Date.now() + 3 * 86400000).toISOString();
+  r = await api("POST", "/api/feed", { json: { sport: "futsal", teamName: "X", venueName: "Y" } });
+  assert.ok([401, 403].includes(r.status)); ok("feed: posting requires login");
+  r = await api("POST", "/api/feed", { token: alice, json: { sport: "chess", teamName: "A", venueName: "V" } }); assert.strictEqual(r.status, 400);
+  r = await api("POST", "/api/feed", { token: alice, json: { sport: "futsal", teamName: "A" } }); assert.strictEqual(r.status, 400); ok("feed: sport and venue are required");
+  r = await api("POST", "/api/feed", { token: alice, json: { sport: "cricksal", teamName: "A", arenaId: futsal._id } }); assert.strictEqual(r.status, 400); ok("feed: arena sport must match the post's sport");
+  r = await api("POST", "/api/feed", { token: alice, json: { sport: "futsal", teamName: "A", venueName: "V", playAt: new Date(Date.now() - 3600000).toISOString() } }); assert.strictEqual(r.status, 400);
+  r = await api("POST", "/api/feed", { token: alice, json: { sport: "futsal", teamName: "A", venueName: "V", lat: 999, lng: 0 } }); assert.strictEqual(r.status, 400); ok("feed: past time and invalid map pin rejected");
+
+  r = await api("POST", "/api/feed", { token: alice, json: { sport: "futsal", teamName: "Thamel Tigers", skillLevel: "advanced", venueName: "Dhumbarahi Futsal (not on this app)", venueAddress: "Dhumbarahi, Kathmandu", lat: KTM.lat, lng: KTM.lng, playAt: soon, text: "Looking for a serious 5v5 this week" } });
+  assert.strictEqual(r.status, 201, JSON.stringify(r.data)); const fp = r.data;
+  assert.strictEqual(fp.author.name, "Alice T."); assert.strictEqual(fp.location.lat, KTM.lat); ok("feed: post at an UNREGISTERED venue with a map pin");
+  r = await api("POST", "/api/feed", { token: bob, json: { sport: "futsal", teamName: "Bob Boys", arenaId: futsal._id, text: "Anyone free at Pokhara Futsal Hub?" } });
+  assert.strictEqual(r.status, 201); const fp2 = r.data; assert.strictEqual(fp2.venue.name, "Pokhara Futsal Hub"); assert.ok(fp2.venue.arena); ok("feed: post at a REGISTERED arena (linked)");
+
+  r = await api("GET", "/api/feed");
+  assert.strictEqual(r.data.posts.length, 2); assert.strictEqual(r.data.posts[0]._id, fp2._id);
+  assert.ok(!JSON.stringify(r.data).includes("alice@t.com") && !JSON.stringify(r.data).includes("9800000002")); ok("feed: public list, newest first, no contact details");
+  r = await api("GET", "/api/feed?q=dhumbarahi"); assert.strictEqual(r.data.posts.length, 1); ok("feed: text search");
+  r = await api("GET", "/api/feed?sport=cricksal"); assert.strictEqual(r.data.posts.length, 0); ok("feed: sport filter");
+  r = await api("GET", `/api/feed?lat=${KTM.lat + 0.01}&lng=${KTM.lng}&radiusKm=10`);
+  assert.strictEqual(r.data.posts.length, 1); assert.ok(r.data.posts[0].distanceKm < 2); ok("feed: 'near me' finds the pinned post with its distance");
+  r = await api("GET", `/api/feed?lat=${POKHARA.lat}&lng=${POKHARA.lng}&radiusKm=10`); assert.strictEqual(r.data.posts.length, 0);
+  r = await api("GET", `/api/feed?lat=${POKHARA.lat}&lng=${POKHARA.lng}&radiusKm=200`); assert.strictEqual(r.data.posts.length, 1); ok("feed: radius filter works (Kathmandu post is ~140 km from Pokhara)");
+
+  r = await api("POST", `/api/feed/${fp._id}/comments`, { token: carl, json: { text: "We are free Friday evening!" } }); assert.strictEqual(r.status, 201);
+  const cm = r.data; assert.strictEqual(cm.author.name, "Carlos T.");
+  r = await api("POST", `/api/feed/${fp._id}/comments`, { token: owner, json: { text: "Our arena has a free slot" } }); assert.strictEqual(r.status, 201); assert.strictEqual(r.data.author.isOwner, true);
+  r = await api("POST", `/api/feed/${fp._id}/comments`, { token: carl, json: { text: "   " } }); assert.strictEqual(r.status, 400);
+  r = await api("POST", `/api/feed/${fp._id}/comments`, { token: carl, json: { text: "x".repeat(301) } }); assert.strictEqual(r.status, 400);
+  r = await api("GET", `/api/feed/${fp._id}/comments`); assert.strictEqual(r.data.comments.length, 2);
+  r = await api("GET", `/api/feed/${fp._id}`); assert.strictEqual(r.data.commentCount, 2); ok("feed: comments (players + arena owners), validation, counts");
+  r = await api("DELETE", `/api/feed/comments/${cm._id}`, { token: bob }); assert.strictEqual(r.status, 403); ok("feed: strangers cannot delete a comment");
+  r = await api("DELETE", `/api/feed/comments/${cm._id}`, { token: alice }); assert.strictEqual(r.status, 200); ok("feed: post author can remove a comment");
+
+  r = await api("POST", `/api/feed/${fp._id}/challenges`, { token: alice, json: { teamName: "Me" } }); assert.strictEqual(r.status, 400); ok("feed: cannot accept your own challenge");
+  r = await api("POST", `/api/feed/${fp._id}/challenges`, { token: owner, json: { teamName: "Own" } }); assert.strictEqual(r.status, 403);
+  r = await api("POST", `/api/feed/${fp._id}/challenges`, { token: bob, json: { teamName: "Bob Boys", playersCount: 5, message: "Challenge accepted" } }); assert.strictEqual(r.status, 201); const chBob = r.data;
+  r = await api("POST", `/api/feed/${fp._id}/challenges`, { token: bob, json: { teamName: "Again" } }); assert.strictEqual(r.status, 409);
+  r = await api("POST", `/api/feed/${fp._id}/challenges`, { token: carl, json: { teamName: "Carl United" } }); assert.strictEqual(r.status, 201); const chCarl = r.data;
+  r = await api("GET", "/api/my/feed", { token: alice }); assert.strictEqual(r.data.posts[0].challenges.length, 2);
+  assert.ok(!JSON.stringify(r.data).includes("9800000003")); ok("feed: 'Accept challenge' sent by 2 teams, contacts hidden while pending");
+  r = await api("PATCH", `/api/feed/challenges/${chBob._id}/respond`, { token: carl, json: { action: "accept" } }); assert.strictEqual(r.status, 404); ok("feed: only the post author can accept");
+  r = await api("PATCH", `/api/feed/challenges/${chBob._id}/respond`, { token: alice, json: { action: "accept" } });
+  assert.strictEqual(r.status, 200); assert.strictEqual(r.data.opponent.phoneNumber, "9800000003"); ok("feed: author accepts Bob and receives his phone");
+  r = await api("PATCH", `/api/feed/challenges/${chCarl._id}/respond`, { token: alice, json: { action: "accept" } }); assert.ok([400, 409].includes(r.status)); ok("feed: Carl was auto-rejected, second accept impossible");
+  r = await api("GET", "/api/my/feed-challenges", { token: bob });
+  const mine = r.data.challenges.find((x) => x._id === chBob._id); assert.strictEqual(mine.status, "accepted"); assert.strictEqual(mine.post.author.phoneNumber, "9800000002");
+  r = await api("GET", "/api/my/feed-challenges", { token: carl }); assert.ok(!JSON.stringify(r.data).includes("9800000002")); ok("feed: Bob sees Alice's phone, rejected Carl does not");
+  r = await api("GET", "/api/feed"); assert.ok(!r.data.posts.find((x) => x._id === fp._id)); ok("feed: matched post leaves the public feed");
+  r = await api("PATCH", `/api/feed/challenges/${chBob._id}/withdraw`, { token: bob }); assert.strictEqual(r.status, 200);
+  r = await api("GET", "/api/feed"); assert.ok(r.data.posts.find((x) => x._id === fp._id)); ok("feed: withdrawing re-opens the post");
+
+  for (let i = 0; i < 4; i++) await api("POST", "/api/feed", { token: alice, json: { sport: "futsal", teamName: "T" + i, venueName: "Somewhere " + i } });
+  r = await api("POST", "/api/feed", { token: alice, json: { sport: "futsal", teamName: "T9", venueName: "Too many" } }); assert.strictEqual(r.status, 429); ok("feed: limit of 5 open posts per player");
+  r = await api("PATCH", `/api/feed/${fp._id}/close`, { token: bob }); assert.strictEqual(r.status, 404);
+  r = await api("DELETE", `/api/feed/${fp._id}`, { token: bob }); assert.strictEqual(r.status, 403); ok("feed: only the author can close/delete");
+  r = await api("DELETE", `/api/feed/${fp._id}`, { token: alice }); assert.strictEqual(r.status, 200);
+  assert.strictEqual(await FeedComment.countDocuments({ post: fp._id }), 0); assert.strictEqual(await FeedChallenge.countDocuments({ post: fp._id }), 0);
+  r = await api("POST", `/api/feed/${fp._id}/comments`, { token: bob, json: { text: "hi" } }); assert.strictEqual(r.status, 404); ok("feed: deleting a post also removes its comments and challenges");
 
   console.log("Misc");
   r = await api("POST", `/api/create/arena/${futsal._id}/review`, { token: bob, json: { rating: 5, comment: "great" } });
