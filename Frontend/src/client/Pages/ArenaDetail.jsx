@@ -1,14 +1,15 @@
-
-
-import React, { useEffect, useState, useCallback } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useEffect, useState, useCallback } from "react";
+import { useNavigate, useParams, Link } from "react-router-dom";
 import axios from "axios";
-import { FaMapMarkerAlt, FaStar, FaArrowLeft, FaPhone, FaEnvelope } from "react-icons/fa";
-import { motion } from "framer-motion";
+import { FaMapMarkerAlt, FaArrowLeft, FaPhone, FaEnvelope } from "react-icons/fa";
 import Footer from "../components/Footer";
 import Review from "../components/Review";
-import { API_BASE_URL, getImageUrl } from "../../config/api";
+import Rating from "../components/Rating";
+import EmptyState from "../components/EmptyState";
 import SportBadge from "../components/SportBadge";
+import { API_BASE_URL, getImageUrl } from "../../config/api";
+
+const pad = (n) => String(n ?? 0).padStart(2, "0");
 
 const ArenaDetail = () => {
   const { id } = useParams();
@@ -17,198 +18,121 @@ const ArenaDetail = () => {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [photo, setPhoto] = useState(0);
 
-  // Fetch arena and reviews data
   const fetchArenaData = useCallback(async () => {
     try {
-      const [arenaResponse, reviewsResponse] = await Promise.all([
+      const [a, r] = await Promise.all([
         axios.get(`${API_BASE_URL}/api/arena/${id}`),
         axios.get(`${API_BASE_URL}/api/arena/${id}/reviews`),
       ]);
-      console.log("Fetched arena:", arenaResponse.data); // Debug log
-      console.log("Fetched reviews:", reviewsResponse.data); // Debug
-
-      if (arenaResponse.status === 200) setArena(arenaResponse.data);
-      setReviews(reviewsResponse.data || []);
-    } catch (error) {
-      console.error("Error fetching data:", error);
-      setError("Failed to load data. Please try again later.");
+      setArena(a.data);
+      setReviews(r.data || []);
+    } catch (e) {
+      setError(e.response?.status === 404 ? "This arena could not be found." : "We could not load this arena. Please try again.");
     } finally {
       setLoading(false);
     }
   }, [id]);
 
-  useEffect(() => {
-    fetchArenaData();
-  }, [fetchArenaData]);
+  useEffect(() => { fetchArenaData(); }, [fetchArenaData]);
 
-  // Callback to handle review updates
-  const handleReviewUpdate = async () => {
-    await fetchArenaData(); // Refetch arena data to update avgRating and reviewCount
-  };
+  if (loading) return <div className="page flex items-center justify-center"><p className="text-gray-300" role="status">Loading arena…</p></div>;
+  if (error || !arena) return (
+    <div className="page page-inner">
+      <EmptyState icon="🔍" title={error || "Arena not found"} action={<Link to="/arenas" className="btn btn--primary">Browse arenas</Link>} />
+    </div>
+  );
 
-  if (loading)
-    return (
-      <div className="flex justify-center items-center min-h-screen bg-dark-950">
-        <div className="text-center">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500"></div>
-          <p className="text-xl text-dark-300 mt-4">Loading...</p>
-        </div>
-      </div>
-    );
-  if (error)
-    return (
-      <div className="flex justify-center items-center min-h-screen bg-dark-950">
-        <p className="text-xl text-danger-400">{error}</p>
-      </div>
-    );
-  if (!arena)
-    return (
-      <div className="flex justify-center items-center min-h-screen bg-dark-950">
-        <p className="text-xl text-dark-300">Arena not found.</p>
-      </div>
-    );
+  const images = arena.images || [];
+  const book = () => navigate(`/book/${id}`);
+  const reviewCount = arena.reviewCount ?? reviews.length;
 
   return (
-    <div className="min-h-screen bg-dark-950">
-      <div className="container mx-auto max-w-screen-xl px-6 lg:px-6 py-6">
-        {/* Back Button */}
-        <motion.button
-          onClick={() => navigate(-1)}
-          className="flex items-center text-dark-300 hover:text-primary-400 mb-5 transition-colors duration-300"
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-        >
-          <FaArrowLeft size={20} className="mr-2" />
-          Back
-        </motion.button>
+    <div className="page flex flex-col">
+      <main className="page-inner flex-1 pb-28 lg:pb-12">
+        <button onClick={() => navigate(-1)} className="btn btn--quiet btn--sm mb-5"><FaArrowLeft aria-hidden /> Back</button>
 
-        {/* Arena Name and Dynamic Rating */}
-        <motion.div 
-          className="mb-5"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-        >
-          <h1 className="text-3xl font-bold text-gradient bg-gradient-to-r from-primary-400 to-accent-400 bg-clip-text text-transparent">
-            {arena.name}
-          </h1>
-          <div className="flex flex-wrap items-center gap-3 mt-2">
+        {/* 1 · Who/what (identity first, then proof) */}
+        <header className="mb-6">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="page-title">{arena.name}</h1>
             <SportBadge sport={arena.sport} />
-            {arena.teamSize ? <span className="text-sm text-dark-300">{arena.teamSize} players per side</span> : null}
-            <span className="text-sm text-dark-300">
-              Open {String(arena.openingHour ?? 6).padStart(2, "0")}:00 – {String(arena.closingHour ?? 22).padStart(2, "0")}:00
-            </span>
           </div>
-          <div className="flex items-center text-dark-300 mt-2">
-            <FaStar className="text-warning-400 mr-2" />
-            <span>
-              {arena.avgRating} ({arena.reviewCount} reviews)
-            </span>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-gray-200">
+            <Rating avg={arena.avgRating} count={reviewCount} />
+            {arena.location && <span className="flex items-center gap-1.5"><FaMapMarkerAlt className="text-blue-400" aria-hidden /> {arena.location}</span>}
+            {arena.teamSize ? <span className="text-gray-300">{arena.teamSize} players per side</span> : null}
+            <span className="text-gray-300">Open {pad(arena.openingHour ?? 6)}:00 – {pad(arena.closingHour ?? 22)}:00</span>
           </div>
-        </motion.div>
+        </header>
 
-        {/* Main Content: Image Gallery and Details */}
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-          {/* Left: Large Image + Description + Reviews */}
-          <motion.div 
-            className="lg:col-span-3 flex flex-col gap-6"
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6 }}
-          >
-            <img
-              src={getImageUrl(arena.images?.[0])}
-              alt={`${arena.name} view 1`}
-              className="w-full h-[415px] object-cover rounded-lg shadow-2xl"
-            />
-            <div className="modern-card">
-              <h3 className="text-xl font-semibold text-gradient mb-4">About this Arena</h3>
-              <p className="text-dark-300 text-base leading-relaxed mb-6">
-                {arena.description || "No description available."}
-              </p>
-              <Review
-                reviews={reviews}
-                setReviews={setReviews}
-                arenaId={id}
-                setError={setError}
-                onReviewAdded={handleReviewUpdate} // Pass callback to Review component
-              />
-            </div>
-          </motion.div>
-
-          {/* Right: 2x2 Grid of Smaller Images + Sticky Contact & Location */}
-          <motion.div 
-            className="lg:col-span-2 flex flex-col gap-6"
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6 }}
-          >
-            {arena.images?.length > 1 && (
-              <div className="grid grid-cols-2 gap-4">
-                {arena.images.slice(1, 5).map((img, i) => (
-                  <img
-                    key={img}
-                    src={getImageUrl(img)}
-                    alt={`${arena.name} view ${i + 2}`}
-                    className="w-full h-[200px] object-cover rounded-lg shadow-lg hover:shadow-xl transition-shadow duration-300"
-                  />
-                ))}
+        <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
+          <div className="space-y-8 min-w-0">
+            {/* 2 · See it (one big photo + thumbnails) */}
+            <section aria-label="Photos">
+              <div className="aspect-[16/10] overflow-hidden rounded-2xl bg-slate-800">
+                {images[photo] && <img src={getImageUrl(images[photo])} alt={`${arena.name} photo ${photo + 1}`} className="h-full w-full object-cover" />}
               </div>
+              {images.length > 1 && (
+                <div className="mt-3 flex gap-3 overflow-x-auto pb-1">
+                  {images.map((img, i) => (
+                    <button key={img} onClick={() => setPhoto(i)} aria-label={`Show photo ${i + 1}`} aria-pressed={photo === i}
+                      className={`h-20 w-28 shrink-0 overflow-hidden rounded-lg border-2 ${photo === i ? "border-blue-400" : "border-transparent opacity-80 hover:opacity-100"}`}>
+                      <img src={getImageUrl(img)} alt="" className="h-full w-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* 3 · About */}
+            {arena.description && (
+              <section>
+                <h2 className="section-title">About this arena</h2>
+                <p className="mt-3 text-gray-200 leading-relaxed whitespace-pre-line">{arena.description}</p>
+              </section>
             )}
 
-            {/* Sticky Contact & Location Card */}
-            <div className="modern-card sticky top-6">
-              <h3 className="text-lg font-semibold text-gradient mb-4">Contact & Location</h3>
-              <div className="space-y-4">
-                <div className="flex items-start space-x-3">
-                  <FaMapMarkerAlt className="text-primary-400 mt-1 flex-shrink-0" />
-                  <div>
-                    <p className="text-dark-300 font-medium text-sm">Address</p>
-                    <p className="text-dark-400 text-sm leading-relaxed">
-                      {arena.location || "Pokhara, Mahendrapool"}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-start space-x-3">
-                  <FaPhone className="text-success-400 mt-1 flex-shrink-0" />
-                  <div>
-                    <p className="text-dark-300 font-medium text-sm">Phone</p>
-                    <p className="text-dark-400 text-sm">{arena.createdBy?.phoneNumber || "+977 123-456-7890"}</p>
-                  </div>
-                </div>
-                <div className="flex items-start space-x-3">
-                  <FaEnvelope className="text-danger-400 mt-1 flex-shrink-0" />
-                  <div>
-                    <p className="text-dark-300 font-medium text-sm">Email</p>
-                    <p className="text-dark-400 text-sm">{arena.createdBy?.Email || "contact@arena.com"}</p>
-                  </div>
-                </div>
-                <div className="mb-4">
-                  <p className="text-dark-300 font-medium text-sm">Pricing</p>
-                  <p className="text-gradient text-lg font-semibold">
-                    Rs{arena.pricePerHour || "1000"}
-                    <span className="text-dark-400 text-sm">/hr</span>
-                  </p>
-                </div>
-                <button
-                  className="w-full btn-primary py-3 text-lg font-medium shadow-lg hover:shadow-xl transition-all duration-300"
-                  onClick={() => navigate(`/book/${id}`)}
-                >
-                  Book Now
-                </button>
-                <button
-                  className="w-full mt-3 py-3 rounded-lg border border-emerald-500/60 text-emerald-300 hover:bg-emerald-600/20 font-medium transition-all"
-                  onClick={() => navigate("/opponents")}
-                >
-                  Find an opponent
-                </button>
-                <p className="text-dark-400 text-xs text-center mt-2">Secure your slot instantly!</p>
+            {/* 4 · Proof from other players */}
+            <section>
+              <h2 className="section-title">Reviews</h2>
+              <div className="mt-4">
+                <Review arenaId={id} reviews={reviews} setReviews={setReviews} setError={setError} onReviewAdded={fetchArenaData} />
               </div>
+            </section>
+          </div>
+
+          {/* The decision card: price → action → reassurance → contact */}
+          <aside className="lg:sticky lg:top-24 self-start space-y-4">
+            <div className="surface-pad">
+              <p className="text-gray-300 text-sm">Price</p>
+              <p className="text-white"><span className="text-3xl font-bold">Rs {arena.pricePerHour}</span><span className="text-gray-400"> / hour</span></p>
+              <button onClick={book} className="btn btn--primary btn--lg btn--block mt-4">Check availability &amp; book</button>
+              <ul className="mt-4 space-y-1.5 text-sm text-gray-300">
+                <li>✓ Confirmed instantly</li>
+                <li>✓ Cancel any time before your game starts</li>
+                <li>✓ No online payment needed to book</li>
+              </ul>
+              <Link to="/feed" className="btn btn--outline btn--block mt-4">Looking for an opponent?</Link>
             </div>
-          </motion.div>
+
+            <div className="surface-pad space-y-3">
+              <h2 className="text-lg font-semibold text-white">Contact the arena</h2>
+              {arena.location && <p className="flex items-start gap-2 text-gray-200"><FaMapMarkerAlt className="mt-1 text-blue-400" aria-hidden />{arena.location}</p>}
+              {arena.createdBy?.phoneNumber && <a href={`tel:${arena.createdBy.phoneNumber}`} className="flex items-center gap-2 text-gray-200 hover:text-white"><FaPhone className="text-emerald-400" aria-hidden />{arena.createdBy.phoneNumber}</a>}
+              {arena.createdBy?.Email && <a href={`mailto:${arena.createdBy.Email}`} className="flex items-center gap-2 text-gray-200 hover:text-white break-all"><FaEnvelope className="text-purple-400" aria-hidden />{arena.createdBy.Email}</a>}
+            </div>
+          </aside>
         </div>
+      </main>
+
+      {/* Phones: the main action stays inside thumb reach */}
+      <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-slate-700 bg-slate-950/95 backdrop-blur px-4 py-3 flex items-center justify-between gap-4">
+        <p className="text-white leading-tight"><span className="text-xl font-bold">Rs {arena.pricePerHour}</span><span className="block text-xs text-gray-400">per hour</span></p>
+        <button onClick={book} className="btn btn--primary btn--lg flex-1 max-w-[220px]">Book now</button>
       </div>
+
       <Footer />
     </div>
   );

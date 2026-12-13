@@ -17,7 +17,7 @@ const Footer = () => {
           <motion.div 
             className="lg:col-span-2 space-y-6"
             initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }} whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
             <div>
@@ -34,7 +34,7 @@ const Footer = () => {
           {/* Quick Links */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }} whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.1 }}
           >
             <h3 className="font-semibold text-xl text-white mb-6">
@@ -65,7 +65,7 @@ const Footer = () => {
           {/* Contact Info */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }} whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2 }}
           >
             <h3 className="font-semibold text-xl text-white mb-6">
@@ -122,7 +122,7 @@ const Footer = () => {
         <motion.div
           className="mt-16 pt-8 border-t border-slate-800/50"
           initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
+          viewport={{ once: true }} whileInView={{ opacity: 1 }}
           transition={{ duration: 0.5, delay: 0.4 }}
         >
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">

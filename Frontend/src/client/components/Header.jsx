@@ -1,246 +1,137 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
+import { FaBars, FaTimes, FaChevronDown } from "react-icons/fa";
 import { logout } from "../../features/user/userSlice";
-import { FaUserCircle, FaBars, FaTimes } from "react-icons/fa";
-import { motion, AnimatePresence } from "framer-motion";
 import { APP_NAME } from "../../config/app";
 
+// Three main destinations only (Hick's law: fewer choices = faster decisions).
+// "Find a Game" covers both the challenge feed and booked games needing a team.
+const NAV = [
+  { to: "/arenas", label: "Arenas" },
+  { to: "/feed", label: "Find a Game", also: ["/opponents"] },
+  { to: "/about", label: "About" },
+];
+
+const ACCOUNT = [
+  { to: "/mybooking", label: "My bookings" },
+  { to: "/my-matches", label: "My matches" },
+  { to: "/my-feed", label: "My challenges" },
+  { to: "/UserProfile", label: "Profile" },
+];
+
 const Header = () => {
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false); // mobile menu
+  const [accountOpen, setAccountOpen] = useState(false);
   const dispatch = useDispatch();
   const navigate = useNavigate();
-
-  // Get user from Redux
+  const { pathname } = useLocation();
   const user = useSelector((state) => state.user.user);
+  const accountRef = useRef(null);
+
+  // close menus when the page changes or the user clicks elsewhere
+  useEffect(() => { setMenuOpen(false); setAccountOpen(false); }, [pathname]);
+  useEffect(() => {
+    const onDoc = (e) => accountRef.current && !accountRef.current.contains(e.target) && setAccountOpen(false);
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, []);
 
   const handleLogout = () => {
     dispatch(logout());
     localStorage.removeItem("token");
-    setIsDropdownOpen(false);
-    setIsMobileMenuOpen(false);
     navigate("/");
   };
 
+  const isActive = (item) => pathname.startsWith(item.to) || (item.also || []).some((p) => pathname.startsWith(p));
+  const linkCls = (active) =>
+    `px-3 py-2 rounded-lg text-base font-medium transition-colors ${active ? "text-white bg-blue-600/25" : "text-gray-200 hover:text-white hover:bg-white/5"}`;
+
   return (
-    <motion.header 
-      className="bg-gradient-to-r from-black from-10% via-slate-950 via-50% to-blue-950 to-100%  backdrop-blur-xl border-b border-blue-900/30 shadow-2xl sticky top-0 z-50"
-      initial={{ y: -100 }}
-      animate={{ y: 0 }}
-      transition={{ duration: 0.5 }}
-    >
-      <div className="container mx-auto max-w-screen-xl px-6 lg:px-6 py-4 flex justify-between items-center">
-        <Link to="/">
-          <motion.h1 
-            className="font-bold text-3xl text-blue-400"
-            whileHover={{ scale: 1.05 }}
-            transition={{ duration: 0.3 }}
-          >
-            {APP_NAME}
-          </motion.h1>
+    <header className="sticky top-0 z-50 border-b border-slate-800 bg-slate-950/95 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <Link to="/" className="whitespace-nowrap text-xl sm:text-2xl font-bold text-blue-400" aria-label={`${APP_NAME} home`}>
+          {APP_NAME}
         </Link>
 
-        {/* Desktop Navigation */}
-        <nav className="hidden md:flex gap-8 text-gray-300 font-medium text-lg">
-          <Link to="/" className="hover:text-blue-400 transition-colors duration-300">
-            <motion.li 
-              whileHover={{ scale: 1.1, y: -2 }}
-              transition={{ duration: 0.2 }}
-            >
-              Home
-            </motion.li>
-          </Link>
-          <Link to="/arenas" className="hover:text-blue-400 transition-colors duration-300">
-            <motion.li 
-              whileHover={{ scale: 1.1, y: -2 }}
-              transition={{ duration: 0.2 }}
-            >
-              Find Arenas
-            </motion.li>
-          </Link>
-          <Link to="/feed" className="hover:text-blue-400 transition-colors duration-300">
-            <motion.li 
-              whileHover={{ scale: 1.1, y: -2 }}
-              transition={{ duration: 0.2 }}
-            >
-              Challenge Feed
-            </motion.li>
-          </Link>
-          <Link to="/opponents" className="hover:text-blue-400 transition-colors duration-300">
-            <motion.li 
-              whileHover={{ scale: 1.1, y: -2 }}
-              transition={{ duration: 0.2 }}
-            >
-              Find Opponent
-            </motion.li>
-          </Link>
-          <Link to="/about" className="hover:text-blue-400 transition-colors duration-300">
-            <motion.li 
-              whileHover={{ scale: 1.1, y: -2 }}
-              transition={{ duration: 0.2 }}
-            >
-              About Us
-            </motion.li>
-          </Link>
+        <nav className="hidden md:flex items-center gap-1" aria-label="Main">
+          {NAV.map((item) => (
+            <NavLink key={item.to} to={item.to} className={linkCls(isActive(item))} aria-current={isActive(item) ? "page" : undefined}>
+              {item.label}
+            </NavLink>
+          ))}
         </nav>
 
-        {/* User Section */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2">
           {user ? (
-            <div className="relative">
-              <motion.button
-                className="flex items-center font-medium text-gray-300 hover:text-blue-400 text-lg transition-colors duration-300"
-                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                whileHover={{ scale: 1.05 }}
-                transition={{ duration: 0.2 }}
+            <div className="relative hidden md:block" ref={accountRef}>
+              <button
+                onClick={() => setAccountOpen((v) => !v)}
+                aria-haspopup="menu"
+                aria-expanded={accountOpen}
+                className="flex min-h-[44px] items-center gap-2 rounded-lg px-3 text-gray-100 hover:bg-white/5"
               >
-                <FaUserCircle className="mr-2 text-blue-400" />
-                {`${user.FirstName} ${user.LastName}`}
-              </motion.button>
-              
-              <AnimatePresence>
-                {isDropdownOpen && (
-                  <motion.div
-                    className="absolute right-0 mt-2 w-48 bg-black/95 backdrop-blur-xl border border-blue-900/30 rounded-xl shadow-2xl z-50"
-                    initial={{ opacity: 0, y: -10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <ul className="py-2 text-lg">
-                      <li>
-                        <Link
-                          to="/UserProfile"
-                          className="block px-4 py-3 text-gray-300 hover:bg-blue-900/20 hover:text-blue-400 transition-colors duration-300"
-                          onClick={() => setIsDropdownOpen(false)}
-                        >
-                          Profile
-                        </Link>
-                      </li>
-                      <li>
-                        <Link
-                          to="/mybooking"
-                          className="block px-4 py-3 text-gray-300 hover:bg-blue-900/20 hover:text-blue-400 transition-colors duration-300"
-                          onClick={() => setIsDropdownOpen(false)}
-                        >
-                          My Booking
-                        </Link>
-                      </li>
-                      <li>
-                        <Link
-                          to="/my-feed"
-                          className="block px-4 py-3 text-gray-300 hover:bg-blue-900/20 hover:text-blue-400 transition-colors duration-300"
-                          onClick={() => setIsDropdownOpen(false)}
-                        >
-                          My Challenges
-                        </Link>
-                      </li>
-                      <li>
-                        <Link
-                          to="/my-matches"
-                          className="block px-4 py-3 text-gray-300 hover:bg-blue-900/20 hover:text-blue-400 transition-colors duration-300"
-                          onClick={() => setIsDropdownOpen(false)}
-                        >
-                          My Matches
-                        </Link>
-                      </li>
-                      <li>
-                        <button
-                          onClick={handleLogout}
-                          className="w-full text-left px-4 py-3 text-gray-300 hover:bg-blue-900/20 hover:text-red-400 transition-colors duration-300"
-                        >
-                          Logout
-                        </button>
-                      </li>
-                    </ul>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-bold">{user.FirstName?.charAt(0)}</span>
+                <span className="max-w-[120px] truncate">{user.FirstName}</span>
+                <FaChevronDown className="text-xs text-gray-400" aria-hidden />
+              </button>
+              {accountOpen && (
+                <ul role="menu" className="absolute right-0 mt-2 w-52 overflow-hidden rounded-xl border border-slate-700 bg-slate-900 py-1 shadow-2xl">
+                  {ACCOUNT.map((a) => (
+                    <li key={a.to} role="none">
+                      <Link role="menuitem" to={a.to} className="block px-4 py-3 text-gray-100 hover:bg-blue-600/20">{a.label}</Link>
+                    </li>
+                  ))}
+                  <li role="none" className="border-t border-slate-700">
+                    <button role="menuitem" onClick={handleLogout} className="block w-full px-4 py-3 text-left text-red-300 hover:bg-red-600/10">Log out</button>
+                  </li>
+                </ul>
+              )}
             </div>
           ) : (
-            <div className="flex gap-4">
-              <Link
-                to="/login"
-                className="font-medium text-gray-300 hover:text-blue-400 text-lg transition-colors duration-300"
-              >
-                Login
-              </Link>
-              <Link
-                to="/signup"
-                className="bg-blue-700 text-white px-6 py-2 rounded-lg font-semibold hover:bg-blue-600 transition-all duration-300 shadow-lg shadow-blue-900/50"
-              >
-                <motion.span
-                  whileHover={{ scale: 1.1 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  Sign Up
-                </motion.span>
-              </Link>
+            <div className="hidden md:flex items-center gap-2">
+              <Link to="/login" className="btn btn--quiet btn--sm">Log in</Link>
+              <Link to="/signup" className="btn btn--primary btn--sm">Sign up</Link>
             </div>
           )}
 
-          {/* Mobile Menu Toggle */}
           <button
-            className="md:hidden text-gray-300 hover:text-blue-400 transition-colors duration-300"
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            className="md:hidden flex h-11 w-11 items-center justify-center rounded-lg text-gray-100 hover:bg-white/10"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
           >
-            {isMobileMenuOpen ? <FaTimes size={24} /> : <FaBars size={24} />}
+            {menuOpen ? <FaTimes /> : <FaBars />}
           </button>
         </div>
       </div>
 
-      {/* Mobile Navigation */}
-      <AnimatePresence>
-        {isMobileMenuOpen && (
-          <motion.div
-            className="md:hidden bg-black/95 backdrop-blur-xl border-t border-blue-900/30"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.3 }}
-          >
-            <nav className="px-6 py-4 space-y-2">
-              <Link
-                to="/"
-                className="block py-2 text-gray-300 hover:text-blue-400 transition-colors duration-300"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                Home
-              </Link>
-              <Link
-                to="/arenas"
-                className="block py-2 text-gray-300 hover:text-blue-400 transition-colors duration-300"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                Find Arenas
-              </Link>
-              <Link
-                to="/feed"
-                className="block py-2 text-gray-300 hover:text-blue-400 transition-colors duration-300"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                Challenge Feed
-              </Link>
-              <Link
-                to="/opponents"
-                className="block py-2 text-gray-300 hover:text-blue-400 transition-colors duration-300"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                Find Opponent
-              </Link>
-              <Link
-                to="/about"
-                className="block py-2 text-gray-300 hover:text-blue-400 transition-colors duration-300"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                About Us
-              </Link>
-            </nav>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.header>
+      {menuOpen && (
+        <div className="md:hidden border-t border-slate-800 bg-slate-950 px-4 pb-5 pt-2">
+          <nav className="flex flex-col" aria-label="Mobile">
+            {NAV.map((item) => (
+              <Link key={item.to} to={item.to} className={`${linkCls(isActive(item))} min-h-[48px] flex items-center`}>{item.label}</Link>
+            ))}
+          </nav>
+          <div className="mt-3 border-t border-slate-800 pt-3 flex flex-col gap-1">
+            {user ? (
+              <>
+                <p className="px-3 pb-1 text-xs uppercase tracking-widest text-gray-400">Signed in as {user.FirstName}</p>
+                {ACCOUNT.map((a) => (
+                  <Link key={a.to} to={a.to} className="min-h-[48px] flex items-center px-3 rounded-lg text-gray-100 hover:bg-white/5">{a.label}</Link>
+                ))}
+                <button onClick={handleLogout} className="min-h-[48px] px-3 text-left rounded-lg text-red-300 hover:bg-red-600/10">Log out</button>
+              </>
+            ) : (
+              <div className="flex gap-3 pt-1">
+                <Link to="/login" className="btn btn--quiet flex-1">Log in</Link>
+                <Link to="/signup" className="btn btn--primary flex-1">Sign up</Link>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </header>
   );
 };
 

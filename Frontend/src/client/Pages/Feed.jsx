@@ -8,9 +8,9 @@ import { API_BASE_URL } from "../../config/api";
 import useSports from "../../config/useSports";
 import FeedCard from "../components/FeedCard";
 import FeedComposer from "../components/FeedComposer";
+import PlayTabs from "../components/PlayTabs";
 
-const inputCls =
-  "bg-black/40 border border-blue-900/50 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-400";
+const inputCls = "field !w-auto";
 
 const Feed = () => {
   const navigate = useNavigate();
@@ -78,14 +78,15 @@ const Feed = () => {
   };
 
   return (
-    <div className="min-h-screen bg-dark-950 py-10">
+    <div className="page py-10">
       <ToastContainer position="top-right" theme="dark" />
       <div className="container mx-auto max-w-3xl px-4">
+        {canPost && <PlayTabs active="feed" />}
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-white mb-2">
-            Challenge <span className="text-emerald-400">Feed</span>
+          <h1 className="page-title">
+            Open <span className="text-emerald-400">challenges</span>
           </h1>
-          <p className="text-gray-400">
+          <p className="page-sub mx-auto">
             Teams looking for a game – at any arena or any ground near you. Post one, answer one, or just chat.
           </p>
           {!canPost && (
@@ -94,11 +95,11 @@ const Feed = () => {
             </p>
           )}
           <div className="flex justify-center gap-3 mt-5">
-            {canPost && (<button onClick={openComposer} className="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold" data-testid="open-composer">
+            {canPost && (<button onClick={openComposer} className="btn btn--game" data-testid="open-composer">
               {composerOpen ? "Close form" : "＋ Post a challenge"}
             </button>)}
             {user?.role === "user" && (
-              <Link to="/my-feed" className="px-5 py-2 rounded-lg border border-blue-700 text-blue-300 hover:bg-blue-900/30">My challenges</Link>
+              <Link to="/my-feed" className="btn btn--outline">My challenges</Link>
             )}
           </div>
         </div>
@@ -134,9 +135,9 @@ const Feed = () => {
               {[5, 10, 25, 50, 100].map((r) => <option key={r} value={r}>within {r} km</option>)}
             </select>
           )}
-          <button onClick={() => load(1)} className="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-600 text-white">Search</button>
+          <button onClick={() => load(1)} className="btn btn--primary">Search</button>
         </div>
-        {near && <p className="text-xs text-gray-500 -mt-4 mb-4">Showing posts that have a map pin within {radiusKm} km, nearest first.</p>}
+        {near && <p className="text-xs text-gray-400 -mt-4 mb-4">Showing posts that have a map pin within {radiusKm} km, nearest first.</p>}
 
         <div className="space-y-5">
           {posts.map((p) => (
@@ -146,14 +147,14 @@ const Feed = () => {
 
         {loading && <p className="text-center text-gray-400 py-8">Loading…</p>}
         {!loading && posts.length === 0 && (
-          <div className="text-center modern-card py-12">
+          <div className="text-center surface-pad py-12">
             <p className="text-gray-300 text-lg mb-1">No challenges here yet.</p>
-            <p className="text-gray-500">Be the first – post a challenge and let other teams find you.</p>
+            <p className="text-gray-400">Be the first – post a challenge and let other teams find you.</p>
           </div>
         )}
         {!loading && pagination.page < pagination.totalPages && (
           <div className="text-center mt-6">
-            <button onClick={() => load(pagination.page + 1)} className="px-6 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white">Load more</button>
+            <button onClick={() => load(pagination.page + 1)} className="btn btn--quiet">Load more</button>
           </div>
         )}
       </div>

@@ -39,7 +39,7 @@ const PostMatchModal = ({ booking, onClose, onCreated }) => {
   };
 
   const inputCls =
-    "w-full bg-black/40 border border-blue-900/50 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-400";
+    "field";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4" onClick={onClose}>
@@ -77,7 +77,7 @@ const PostMatchModal = ({ booking, onClose, onCreated }) => {
             {COST_SHARING.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
           </select>
           <p className="text-xs text-emerald-300 mt-2">{costTerms(form.costSharing, booking.totalAmount)}</p>
-          <p className="text-xs text-gray-500 mt-1">{MONEY_NOTE}</p>
+          <p className="text-xs text-gray-400 mt-1">{MONEY_NOTE}</p>
         </div>
 
         <div>
@@ -85,13 +85,13 @@ const PostMatchModal = ({ booking, onClose, onCreated }) => {
           <textarea className={inputCls} rows={3} maxLength={300} value={form.message} onChange={set("message")} placeholder="Friendly game, bring your own bibs…" />
         </div>
 
-        <p className="text-xs text-gray-500">Your phone number and email are only shared with the team you accept.</p>
+        <p className="text-xs text-gray-400">Your phone number and email are only shared with the team you accept.</p>
 
         <div className="flex justify-end gap-3 pt-2">
-          <button type="button" onClick={onClose} className="px-5 py-2 rounded-lg border border-gray-600 text-gray-300 hover:text-white">
+          <button type="button" onClick={onClose} className="btn btn--quiet">
             Cancel
           </button>
-          <button type="submit" disabled={saving} className="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold disabled:opacity-50">
+          <button type="submit" disabled={saving} className="btn btn--game">
             {saving ? "Posting…" : "Post match"}
           </button>
         </div>

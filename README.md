@@ -38,6 +38,9 @@ basketball: { label: "Basketball", defaultTeamSize: 5 },
 ```
 The owner form, filters, badges and match pages read the list from `GET /api/sports`.
 
+## UI
+The look and the reasoning behind where each section sits are documented in [DESIGN.md](DESIGN.md).
+
 ## Run with Docker
 ```bash
 cp .env.docker.example .env.docker      # then edit JWT_SECRET, CORS_ORIGIN, VITE_API_URL
@@ -57,7 +60,7 @@ Renames `cricksals → arenas`, `cricksalArena → arena`, `cricksal → arena`,
 cd Backend
 MONGODB_URI=mongodb://127.0.0.1:27017/sports_arena_test npm run test:smoke   # needs a running MongoDB
 ```
-73 end-to-end checks: auth, sports, booking rules, double-booking race, opponent flow, privacy, loser-pays, result reporting and the challenge feed.
+74 end-to-end checks: auth, sports, booking rules, double-booking race, opponent flow, privacy, loser-pays, result reporting and the challenge feed.
 
 ## Main API
 `GET /api/sports` · `GET /api/arena?sport=futsal&location=&searchTerm=&priceFrom=&priceTo=` · `GET /api/available-slots?arena=&bookingDate=YYYY-MM-DD` · `POST /api/book/:arenaId` ·

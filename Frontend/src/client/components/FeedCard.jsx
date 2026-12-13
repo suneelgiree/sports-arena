@@ -11,7 +11,7 @@ import SportBadge from "./SportBadge";
 import LocationPicker from "./LocationPicker";
 
 const auth = () => ({ headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } });
-const inputCls = "w-full bg-black/40 border border-blue-900/50 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-400";
+const inputCls = "field";
 
 const FeedCard = ({ post, onDeleted }) => {
   const navigate = useNavigate();
@@ -101,7 +101,7 @@ const FeedCard = ({ post, onDeleted }) => {
   };
 
   return (
-    <article className="modern-card space-y-3" data-testid="feed-card">
+    <article className="surface-pad space-y-3" data-testid="feed-card">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-blue-800 flex items-center justify-center text-white font-bold">
@@ -109,7 +109,7 @@ const FeedCard = ({ post, onDeleted }) => {
           </div>
           <div>
             <p className="text-white font-semibold">{post.teamName} <span className="text-gray-400 font-normal text-sm">· {post.author.name}</span></p>
-            <p className="text-xs text-gray-500">{formatDistanceToNow(new Date(post.createdAt), { addSuffix: true })}</p>
+            <p className="text-xs text-gray-400">{formatDistanceToNow(new Date(post.createdAt), { addSuffix: true })}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -157,12 +157,12 @@ const FeedCard = ({ post, onDeleted }) => {
       <footer className="flex flex-wrap items-center gap-3 pt-2 border-t border-blue-900/30">
         {mine ? (
           <>
-            <Link to="/my-feed" className="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-600 text-white text-sm font-semibold">Manage answers</Link>
+            <Link to="/my-feed" className="btn btn--primary btn--sm">Manage answers</Link>
             <button onClick={closePost} className="text-sm text-gray-300 underline">Close</button>
             <button onClick={deletePost} className="text-sm text-red-400 underline">Delete</button>
           </>
         ) : isPlayer ? (
-          <button onClick={openAccept} disabled={sent} className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:text-gray-400 text-white text-sm font-semibold">
+          <button onClick={openAccept} disabled={sent} className="btn btn--game btn--sm">
             {sent ? "Answer sent ✓" : "⚔️ Accept challenge"}
           </button>
         ) : null}
@@ -184,10 +184,10 @@ const FeedCard = ({ post, onDeleted }) => {
               </div>
             );
           })}
-          {comments?.length === 0 && <p className="text-sm text-gray-500">No comments yet – be the first.</p>}
+          {comments?.length === 0 && <p className="text-sm text-gray-400">No comments yet – be the first.</p>}
           <form onSubmit={sendComment} className="flex gap-2">
             <input className={inputCls} value={text} onChange={(e) => setText(e.target.value)} maxLength={300} placeholder="Write a comment…" />
-            <button className="px-4 rounded-lg bg-blue-700 hover:bg-blue-600 text-white">Send</button>
+            <button className="btn btn--primary btn--sm">Send</button>
           </form>
         </div>
       )}
@@ -200,10 +200,10 @@ const FeedCard = ({ post, onDeleted }) => {
             <input className={inputCls} placeholder="Your team name *" maxLength={40} value={form.teamName} onChange={(e) => setForm({ ...form, teamName: e.target.value })} />
             <input type="number" min="1" max="30" className={inputCls} value={form.playersCount} onChange={(e) => setForm({ ...form, playersCount: e.target.value })} />
             <textarea className={inputCls} rows={3} maxLength={300} placeholder="Message (optional)" value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} />
-            <p className="text-xs text-gray-500">Your phone and email are only shared if {post.author.name} picks your team.</p>
+            <p className="text-xs text-gray-400">Your phone and email are only shared if {post.author.name} picks your team.</p>
             <div className="flex justify-end gap-3">
-              <button type="button" onClick={() => setAccepting(false)} className="px-5 py-2 rounded-lg border border-gray-600 text-gray-300">Cancel</button>
-              <button type="submit" className="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">Send</button>
+              <button type="button" onClick={() => setAccepting(false)} className="btn btn--quiet">Cancel</button>
+              <button type="submit" className="btn btn--game">Send</button>
             </div>
           </form>
         </div>

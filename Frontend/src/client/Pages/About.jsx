@@ -2,7 +2,7 @@ import { APP_NAME } from "../../config/app";
 import { Link } from "react-router-dom";
 import Footer from "../components/Footer";
 import { motion } from "framer-motion";
-import { Users, Target, Award } from "lucide-react";
+import { Users, Target } from "lucide-react";
 
 const About = () => {
   return (
@@ -71,8 +71,8 @@ const About = () => {
         <div className="container mx-auto px-6 lg:px-8 max-w-7xl">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             <motion.div
-              initial={{ opacity: 0, x: -50 }}
-              whileInView={{ opacity: 1, x: 0 }}
+              initial={{ opacity: 0, y: 24 }}
+              viewport={{ once: true }} whileInView={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8 }}
               className="space-y-8"
             >
@@ -90,19 +90,19 @@ const About = () => {
               
               <div className="grid grid-cols-2 gap-6">
                 <div className="text-center p-4 bg-slate-800/50 rounded-xl border border-slate-700/50">
-                  <div className="text-3xl font-bold text-blue-400 mb-2">500+</div>
-                  <div className="text-sm text-gray-400">Premium Courts</div>
+                  <div className="text-lg font-bold text-blue-300 mb-1">Instant booking</div>
+                  <div className="text-sm text-gray-300">Pick an hour, get a confirmation</div>
                 </div>
                 <div className="text-center p-4 bg-slate-800/50 rounded-xl border border-slate-700/50">
-                  <div className="text-3xl font-bold text-cyan-400 mb-2">25+</div>
-                  <div className="text-sm text-gray-400">Cities Covered</div>
+                  <div className="text-lg font-bold text-cyan-300 mb-1">Find a team</div>
+                  <div className="text-sm text-gray-300">Post a game and let teams reply</div>
                 </div>
               </div>
             </motion.div>
 
             <motion.div
-              initial={{ opacity: 0, x: 50 }}
-              whileInView={{ opacity: 1, x: 0 }}
+              initial={{ opacity: 0, y: 24 }}
+              viewport={{ once: true }} whileInView={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8 }}
               className="relative"
             >
@@ -117,9 +117,9 @@ const About = () => {
               
               {/* Floating stats card */}
               <motion.div
-                className="absolute -bottom-8 -left-8 bg-slate-800/90 backdrop-blur-sm border border-slate-700/50 rounded-xl p-6 shadow-xl"
+                className="absolute -bottom-6 left-3 sm:-left-8 bg-slate-800/90 backdrop-blur-sm border border-slate-700/50 rounded-xl p-6 shadow-xl"
                 initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }} whileInView={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.4 }}
               >
                 <div className="flex items-center gap-4">
@@ -127,8 +127,8 @@ const About = () => {
                     <Users className="w-6 h-6 text-white" />
                   </div>
                   <div>
-                    <div className="text-2xl font-bold text-white">10K+</div>
-                    <div className="text-sm text-gray-400">Happy Players</div>
+                    <div className="text-lg font-bold text-white">Cricksal &amp; Futsal</div>
+                    <div className="text-sm text-gray-300">More sports coming</div>
                   </div>
                 </div>
               </motion.div>
@@ -148,7 +148,7 @@ const About = () => {
         <motion.div 
           className="container mx-auto px-6 lg:px-8 text-center relative z-10 max-w-4xl"
           initial={{ opacity: 0, y: 50 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }} whileInView={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8 }}
         >
           <h2 className="text-4xl md:text-5xl font-bold text-white mb-8">

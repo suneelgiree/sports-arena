@@ -9,9 +9,10 @@ import { API_BASE_URL, getImageUrl } from "../../config/api";
 import useSports from "../../config/useSports";
 import { SKILL_LEVELS, COST_SHARING, labelOf, costTerms, MONEY_NOTE } from "../../config/app";
 import SportBadge from "../components/SportBadge";
+import PlayTabs from "../components/PlayTabs";
+import EmptyState from "../components/EmptyState";
 
-const inputCls =
-  "bg-black/40 border border-blue-900/50 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-400";
+const inputCls = "field !w-auto";
 
 const FindOpponent = () => {
   const navigate = useNavigate();
@@ -81,14 +82,15 @@ const FindOpponent = () => {
   };
 
   return (
-    <div className="min-h-screen bg-dark-950 py-10">
+    <div className="page py-10">
       <ToastContainer position="top-right" theme="dark" />
       <div className="container mx-auto max-w-screen-xl px-4 lg:px-6">
+        <PlayTabs active="booked" />
         <motion.div className="text-center mb-8" initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
-          <h1 className="text-4xl font-bold text-white mb-2">
-            Find an <span className="text-emerald-400">Opponent</span>
+          <h1 className="page-title">
+            Booked games <span className="text-emerald-400">needing a team</span>
           </h1>
-          <p className="text-gray-400">Teams that already booked an arena and are looking for someone to play against.</p>
+          <p className="page-sub mx-auto">Teams that already booked an arena and are looking for someone to play against.</p>
         </motion.div>
 
         {/* Filters */}
@@ -109,7 +111,7 @@ const FindOpponent = () => {
             onChange={(e) => setFilter("location", e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && load(1)}
           />
-          <button onClick={() => load(1)} className="bg-blue-700 hover:bg-blue-600 text-white rounded-lg font-semibold px-4 py-2">
+          <button onClick={() => load(1)} className="btn btn--primary">
             Search
           </button>
         </div>
@@ -117,18 +119,19 @@ const FindOpponent = () => {
         {loading ? (
           <p className="text-center text-gray-400 py-20">Loading matches…</p>
         ) : posts.length === 0 ? (
-          <div className="text-center py-16 modern-card">
-            <p className="text-gray-300 text-lg mb-2">No open matches found.</p>
-            <p className="text-gray-500 mb-6">Book an arena and post your own match – others will find you.</p>
-            <button onClick={() => navigate("/arenas")} className="btn-primary">Find Arenas →</button>
-          </div>
+          <EmptyState
+            icon="🤝"
+            title="No open matches found"
+            text="Book an arena and post your game – or check the open challenges."
+            action={<div className="flex flex-wrap justify-center gap-3"><button onClick={() => navigate("/arenas")} className="btn btn--primary">Find arenas</button><button onClick={() => navigate("/feed")} className="btn btn--game">Open challenges</button></div>}
+          />
         ) : (
           <>
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {posts.map((post) => {
                 const mine = user && String(user._id) === String(post.host?._id);
                 return (
-                  <motion.div key={post._id} className="modern-card flex flex-col" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+                  <motion.div key={post._id} className="surface-pad flex flex-col" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
                     <div className="relative">
                       <img src={getImageUrl(post.arena?.images?.[0])} alt={post.arena?.name} className="w-full h-40 object-cover rounded-lg" />
                       <SportBadge sport={post.sport} className="absolute top-2 left-2" />
@@ -156,7 +159,7 @@ const FindOpponent = () => {
                     <button
                       disabled={mine}
                       onClick={() => openRequest(post)}
-                      className="mt-4 w-full bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:text-gray-400 text-white py-2 rounded-lg font-semibold"
+                      className="btn btn--game btn--block mt-4"
                     >
                       {mine ? "Your match" : "Challenge this team"}
                     </button>
@@ -167,9 +170,9 @@ const FindOpponent = () => {
 
             {pagination.totalPages > 1 && (
               <div className="flex justify-center items-center gap-4 mt-8 text-gray-300">
-                <button disabled={pagination.page <= 1} onClick={() => load(pagination.page - 1)} className="px-4 py-2 rounded bg-slate-800 disabled:opacity-40">Previous</button>
+                <button disabled={pagination.page <= 1} onClick={() => load(pagination.page - 1)} className="btn btn--quiet btn--sm">Previous</button>
                 <span>Page {pagination.page} of {pagination.totalPages}</span>
-                <button disabled={pagination.page >= pagination.totalPages} onClick={() => load(pagination.page + 1)} className="px-4 py-2 rounded bg-slate-800 disabled:opacity-40">Next</button>
+                <button disabled={pagination.page >= pagination.totalPages} onClick={() => load(pagination.page + 1)} className="btn btn--quiet btn--sm">Next</button>
               </div>
             )}
           </>
@@ -187,12 +190,12 @@ const FindOpponent = () => {
               {costTerms(requesting.costSharing, requesting.courtFee)}
               <span className="block text-xs text-gray-400 mt-1">{MONEY_NOTE}</span>
             </p>
-            <input className={`${inputCls} w-full`} placeholder="Your team name *" maxLength={40} value={form.teamName} onChange={(e) => setForm({ ...form, teamName: e.target.value })} />
-            <input type="number" min="1" max="30" className={`${inputCls} w-full`} placeholder="Players" value={form.playersCount} onChange={(e) => setForm({ ...form, playersCount: e.target.value })} />
-            <textarea className={`${inputCls} w-full`} rows={3} maxLength={300} placeholder="Message (optional)" value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} />
+            <input className="field" placeholder="Your team name *" maxLength={40} value={form.teamName} onChange={(e) => setForm({ ...form, teamName: e.target.value })} />
+            <input type="number" min="1" max="30" className="field" placeholder="Players" value={form.playersCount} onChange={(e) => setForm({ ...form, playersCount: e.target.value })} />
+            <textarea className="field" rows={3} maxLength={300} placeholder="Message (optional)" value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} />
             <div className="flex justify-end gap-3">
-              <button type="button" onClick={() => setRequesting(null)} className="px-5 py-2 rounded-lg border border-gray-600 text-gray-300">Cancel</button>
-              <button type="submit" disabled={sending} className="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold disabled:opacity-50">
+              <button type="button" onClick={() => setRequesting(null)} className="btn btn--quiet">Cancel</button>
+              <button type="submit" disabled={sending} className="btn btn--game">
                 {sending ? "Sending…" : "Send request"}
               </button>
             </div>

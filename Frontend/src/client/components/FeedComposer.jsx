@@ -9,7 +9,7 @@ import { SKILL_LEVELS } from "../../config/app";
 import LocationPicker from "./LocationPicker";
 
 const inputCls =
-  "w-full bg-black/40 border border-blue-900/50 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-400";
+  "field";
 
 const FeedComposer = ({ onCreated }) => {
   const sports = useSports();
@@ -68,7 +68,7 @@ const FeedComposer = ({ onCreated }) => {
   };
 
   return (
-    <form onSubmit={submit} className="modern-card space-y-4" data-testid="feed-composer">
+    <form onSubmit={submit} className="surface-pad space-y-4" data-testid="feed-composer">
       <h2 className="text-xl font-bold text-white">Post a challenge</h2>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -116,7 +116,7 @@ const FeedComposer = ({ onCreated }) => {
       <div>
         <label className="block text-sm text-gray-300 mb-1">Pin the play location (optional)</label>
         <LocationPicker value={pin} onChange={setPin} />
-        <p className="text-xs text-gray-500 mt-1">Pin the place where you want to play – not your home. Players near it will find your post.</p>
+        <p className="text-xs text-gray-400 mt-1">Pin the place where you want to play – not your home. Players near it will find your post.</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -132,7 +132,7 @@ const FeedComposer = ({ onCreated }) => {
       </div>
 
       <div className="flex justify-end">
-        <button type="submit" disabled={saving} className="px-6 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold disabled:opacity-50">
+        <button type="submit" disabled={saving} className="btn btn--game">
           {saving ? "Posting…" : "Post challenge"}
         </button>
       </div>

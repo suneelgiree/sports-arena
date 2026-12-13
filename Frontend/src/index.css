@@ -167,3 +167,67 @@
   0% { background-position: -100% 0; }
   100% { background-position: 100% 0; }
 }
+/* ==========================================================================
+   Sports Arena design system  (used by every player-facing page)
+   Colour meaning:  blue = main action / navigation   · emerald = play / social actions
+                    amber = urgency / distance        · red = destructive only
+   Rhythm: 4-pt spacing scale, one page width (max-w-6xl), one title size per level.
+   ========================================================================== */
+@layer components {
+  /* ---- page structure ---- */
+  .page { @apply min-h-screen bg-dark-950; }
+  .page-inner { @apply mx-auto w-full max-w-6xl px-4 sm:px-6 py-8 sm:py-12; }
+  .page-title { @apply text-3xl sm:text-4xl font-bold text-white tracking-tight; }
+  .page-sub { @apply mt-2 text-base sm:text-lg text-gray-300 max-w-2xl; }
+  .section-title { @apply text-2xl sm:text-3xl font-bold text-white; }
+  .section-sub { @apply mt-2 text-gray-300 max-w-2xl; }
+  .eyebrow { @apply text-xs font-semibold uppercase tracking-widest text-emerald-400; }
+
+  /* ---- surfaces ---- */
+  .surface { @apply rounded-2xl border border-slate-700/60 bg-slate-900/60 backdrop-blur-sm; }
+  .surface-pad { @apply surface p-5 sm:p-6; }
+
+  /* ---- buttons: ONE size language, 44px minimum touch target ---- */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl
+           text-sm sm:text-base font-semibold text-white transition-colors duration-200
+           disabled:opacity-50 disabled:cursor-not-allowed select-none;
+  }
+  .btn--primary { @apply bg-blue-600 hover:bg-blue-500 active:bg-blue-700 shadow-lg shadow-blue-900/40; }
+  .btn--game { @apply bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 shadow-lg shadow-emerald-900/40; }
+  .btn--outline { @apply border border-blue-500/60 text-blue-200 hover:bg-blue-600/20 hover:text-white; }
+  .btn--quiet { @apply bg-slate-800 hover:bg-slate-700 text-gray-100; }
+  .btn--danger { @apply border border-red-500/50 text-red-300 hover:bg-red-600/20; }
+  .btn--sm { @apply min-h-[36px] px-3 py-1.5 text-sm rounded-lg; }
+  .btn--lg { @apply min-h-[52px] px-7 text-base sm:text-lg; }
+  .btn--block { @apply w-full; }
+
+  /* ---- form controls ---- */
+  .field {
+    @apply w-full min-h-[44px] rounded-xl bg-black/40 border border-slate-600/70 px-3.5 py-2.5 text-white
+           placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent;
+  }
+  .field-label { @apply block mb-1.5 text-sm font-medium text-gray-200; }
+  .field-hint { @apply mt-1.5 text-xs text-gray-400; }
+
+  /* ---- small things ---- */
+  .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium bg-slate-800 text-gray-200; }
+  .chip--new { @apply bg-emerald-500/20 text-emerald-300; }
+  .chip--hot { @apply bg-amber-500/20 text-amber-300; }
+  .tab { @apply inline-flex items-center min-h-[44px] px-5 rounded-full text-sm sm:text-base font-medium border transition-colors; }
+  .tab--off { @apply border-slate-600/70 bg-black/30 text-gray-200 hover:border-blue-500; }
+  .tab--on { @apply border-blue-400 bg-blue-700 text-white shadow-lg shadow-blue-900/40; }
+}
+
+@layer base {
+  /* keyboard users must always see where they are */
+  :focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+  /* never allow sideways scrolling on phones */
+  html, body { overflow-x: clip; }
+  img { max-width: 100%; }
+}
+
+/* respect people who turn animations off (motion sickness, battery saving) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

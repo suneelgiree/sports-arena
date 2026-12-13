@@ -108,7 +108,7 @@ const ResultPanel = ({ post, role, hostName, oppName, onDone }) => {
           )}
         </div>
       )}
-      <p className="mt-2 text-xs text-gray-500">{MONEY_NOTE}</p>
+      <p className="mt-2 text-xs text-gray-400">{MONEY_NOTE}</p>
     </div>
   );
 };
@@ -183,7 +183,7 @@ const MyMatches = () => {
   );
 
   return (
-    <div className="min-h-screen bg-dark-950 py-10">
+    <div className="page py-10">
       <ToastContainer position="top-right" theme="dark" />
       <div className="container mx-auto max-w-4xl px-4">
         <h1 className="text-3xl font-bold text-white text-center mb-6">My Matches</h1>
@@ -196,14 +196,14 @@ const MyMatches = () => {
           <p className="text-center text-gray-400">Loading…</p>
         ) : tab === "posts" ? (
           posts.length === 0 ? (
-            <div className="text-center modern-card py-12">
+            <div className="text-center surface-pad py-12">
               <p className="text-gray-300 mb-4">You have not posted a match yet. Open My Bookings and press “Find Opponent”.</p>
-              <button className="btn-primary" onClick={() => navigate("/mybooking")}>My Bookings →</button>
+              <button className="btn btn--primary" onClick={() => navigate("/mybooking")}>My Bookings →</button>
             </div>
           ) : (
             <div className="space-y-6">
               {posts.map((post) => (
-                <motion.div key={post._id} className="modern-card" initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
+                <motion.div key={post._id} className="surface-pad" initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
                   <div className="flex flex-wrap justify-between items-start gap-3">
                     <div>
                       <h3 className="text-xl font-bold text-white">{post.teamName} <SportBadge sport={post.sport} className="ml-2 align-middle" /></h3>
@@ -221,7 +221,7 @@ const MyMatches = () => {
 
                   <div className="mt-4 border-t border-blue-900/40 pt-4">
                     <p className="text-sm text-gray-400 mb-2">Requests ({post.requests.length})</p>
-                    {post.requests.length === 0 && <p className="text-gray-500 text-sm">Nobody has asked yet.</p>}
+                    {post.requests.length === 0 && <p className="text-gray-400 text-sm">Nobody has asked yet.</p>}
                     {post.requests.map((r) => (
                       <div key={r._id} className="rounded-lg bg-black/30 border border-blue-900/30 p-3 mb-2">
                         <div className="flex flex-wrap justify-between items-center gap-2">
@@ -231,8 +231,8 @@ const MyMatches = () => {
                           </div>
                           {r.status === "pending" && post.status === "open" ? (
                             <div className="flex gap-2">
-                              <button onClick={() => respond(r._id, "accept")} className="px-4 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-sm">Accept</button>
-                              <button onClick={() => respond(r._id, "reject")} className="px-4 py-1 rounded bg-slate-700 hover:bg-slate-600 text-white text-sm">Reject</button>
+                              <button onClick={() => respond(r._id, "accept")} className="btn btn--game btn--sm">Accept</button>
+                              <button onClick={() => respond(r._id, "reject")} className="btn btn--quiet btn--sm">Reject</button>
                             </div>
                           ) : (
                             <Pill status={r.status} />
@@ -252,14 +252,14 @@ const MyMatches = () => {
             </div>
           )
         ) : requests.length === 0 ? (
-          <div className="text-center modern-card py-12">
+          <div className="text-center surface-pad py-12">
             <p className="text-gray-300 mb-4">You have not asked to join any match yet.</p>
-            <button className="btn-primary" onClick={() => navigate("/opponents")}>Find Opponent →</button>
+            <button className="btn btn--primary" onClick={() => navigate("/opponents")}>Find Opponent →</button>
           </div>
         ) : (
           <div className="space-y-6">
             {requests.map((r) => (
-              <motion.div key={r._id} className="modern-card" initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
+              <motion.div key={r._id} className="surface-pad" initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}>
                 <div className="flex flex-wrap justify-between items-start gap-3">
                   <div>
                     <h3 className="text-xl font-bold text-white">

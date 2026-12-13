@@ -1,234 +1,164 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { FaMapMarkerAlt, FaStar, FaEye } from "react-icons/fa";
 import { motion } from "framer-motion";
-import Footer from "../components/Footer";
+import { format } from "date-fns";
+import { API_BASE_URL } from "../../config/api";
 import Hero from "../components/Hero";
-import { API_BASE_URL, getImageUrl } from "../../config/api";
+import Footer from "../components/Footer";
+import ArenaCard from "../components/ArenaCard";
 import SportBadge from "../components/SportBadge";
 
+const FEATURED_MAX = 6; // more than ~6 options at once makes people choose less, not more
+
+const reveal = {
+  initial: { opacity: 0, y: 24 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, margin: "-60px" },
+  transition: { duration: 0.5 },
+};
+
+const STEPS = [
+  { n: "1", title: "Pick an arena", text: "Search by sport and area. See real prices and photos before you decide." },
+  { n: "2", title: "Choose a time", text: "Select a day and a free hour. Your slot is confirmed instantly." },
+  { n: "3", title: "Find your opponent", text: "Post your booking or a challenge and let teams near you say yes." },
+];
+
 const Home = () => {
-  const [arenas, setArenas] = useState([]);
   const navigate = useNavigate();
+  const [arenas, setArenas] = useState([]);
+  const [stats, setStats] = useState(null);
+  const [challenges, setChallenges] = useState([]);
 
   useEffect(() => {
-    const fetchArenas = async () => {
-      try {
-        const response = await axios.get(`${API_BASE_URL}/api/arena`);
-        if (response.status === 200) {
-          setArenas(response.data.arenas);
-        }
-      } catch (error) {
-        console.error("Error fetching arenas:", error);
-      }
-    };
-
-    fetchArenas();
+    axios.get(`${API_BASE_URL}/api/arena`).then((r) => setArenas(r.data.arenas)).catch(() => {});
+    axios.get(`${API_BASE_URL}/api/stats`).then((r) => setStats(r.data)).catch(() => {});
+    axios.get(`${API_BASE_URL}/api/feed`, { params: { limit: 3 } }).then((r) => setChallenges(r.data.posts)).catch(() => {});
   }, []);
 
-  // Helper function to render rating display
-  const renderRating = (avgRating, reviewCount) => {
-    if (reviewCount === 0 || avgRating === "No ratings") {
-      return (
-        <div className="flex items-center text-sm text-slate-400">
-          <FaStar className="text-gray-500 mr-1" />
-          <span className="font-medium">No ratings</span>
-          <span className="text-slate-600 ml-1">(0 reviews)</span>
-        </div>
-      );
-    }
+  // Social proof is only shown when it is REAL and worth showing.
+  const proof = stats
+    ? [
+        { n: stats.arenas, label: stats.arenas === 1 ? "arena listed" : "arenas listed" },
+        { n: stats.players, label: stats.players === 1 ? "player" : "players" },
+        { n: stats.bookings, label: stats.bookings === 1 ? "game booked" : "games booked" },
+        { n: stats.openChallenges, label: "open challenges" },
+      ].filter((x) => x.n > 0)
+    : [];
 
-    return (
-      <div className="flex items-center text-sm text-slate-400">
-        <FaStar className="text-yellow-400 mr-1" />
-        <span className="font-medium">{avgRating}</span>
-        <span className="text-slate-600 ml-1">({reviewCount} review{reviewCount !== 1 ? 's' : ''})</span>
-      </div>
-    );
-  };
+  const featured = arenas.slice(0, FEATURED_MAX);
 
   return (
-    <div className="bg-gradient-to-r from-black from-10% via-slate-950 via-50% to-blue-950 to-100% min-h-screen">
-      <Hero />
-      
-      {/* Featured Arenas */}
-      <div className="container mx-auto max-w-screen-xl px-3 lg:px-6 py-16">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          className="text-center mb-16"
-        >
-          <motion.h2 
-            className="text-4xl md:text-6xl font-bold text-white mb-6"
-            initial={{ opacity: 0, scale: 0.8 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-          >
-            Featured{" "}
-            <span className="text-transparent bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text">
-              Arenas
-            </span>
-          </motion.h2>
-          <motion.p 
-            className="text-slate-400 text-lg max-w-2xl mx-auto leading-relaxed"
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.4 }}
-          >
-            Cricksal, futsal and more – discover premium arenas in your area with instant booking.
-          </motion.p>
+    <div className="bg-black">
+      <Hero openChallenges={stats?.openChallenges || 0} />
+
+      {/* 1 · Trust: real numbers when we have them, plain promises when we do not */}
+      <section aria-label="Why Sports Arena" className="border-y border-slate-800 bg-slate-950">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-6 flex flex-wrap items-center justify-center gap-x-10 gap-y-3 text-center">
+          {proof.length >= 2
+            ? proof.map((p) => (
+                <p key={p.label} className="text-gray-300"><span className="text-2xl font-bold text-white">{p.n}</span> {p.label}</p>
+              ))
+            : ["Instant booking", "Cancel any time before your game", "Teams to play against"].map((t) => (
+                <p key={t} className="text-gray-200 font-medium">✓ {t}</p>
+              ))}
+        </div>
+      </section>
+
+      {/* 2 · How it works: removes the fear of "what happens next?" */}
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 py-16">
+        <motion.div {...reveal} className="text-center">
+          <p className="eyebrow">How it works</p>
+          <h2 className="section-title mt-2">From search to game in three steps</h2>
         </motion.div>
+        <div className="mt-10 grid gap-5 md:grid-cols-3">
+          {STEPS.map((s, i) => (
+            <motion.div key={s.n} {...reveal} transition={{ duration: 0.5, delay: i * 0.1 }} className="surface-pad">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white font-bold">{s.n}</span>
+              <h3 className="mt-4 text-lg font-semibold text-white">{s.title}</h3>
+              <p className="mt-1 text-gray-300">{s.text}</p>
+            </motion.div>
+          ))}
+        </div>
+      </section>
 
-        <div className="grid gap-8 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {arenas.length > 0 ? (
-            arenas.map((arena, index) => (
-              <motion.div
-                key={arena._id}
-                className="bg-slate-900/50 backdrop-blur-sm border border-slate-700/50 rounded-xl overflow-hidden hover:bg-slate-800/60 hover:border-blue-600/30 transition-all duration-300 cursor-pointer group shadow-lg hover:shadow-blue-900/20"
-                initial={{ opacity: 0, y: 50 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-                whileHover={{ scale: 1.02, y: -5 }}
-                onClick={() => navigate(`/arena/${arena._id}`)}
-              >
-                {/* Image Section */}
-                <div className="relative w-full h-56 bg-slate-800 overflow-hidden">
-                  {arena.images?.length > 0 ? (
-                    <img
-                      src={getImageUrl(arena.images[0])}
-                      alt={arena.name}
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-slate-800 to-slate-900">
-                      <span className="text-slate-500 text-sm font-medium">No Image Available</span>
-                    </div>
-                  )}
-                  
-                  {/* Gradient Overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-transparent to-transparent opacity-60"></div>
-                  
-                  {/* Sport Badge */}
-                  <SportBadge sport={arena.sport} className="absolute top-4 left-4" />
+      {/* 3 · Options: a short, scannable list – never a wall */}
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 pb-16">
+        <motion.div {...reveal} className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="eyebrow">Arenas</p>
+            <h2 className="section-title mt-2">Popular arenas</h2>
+          </div>
+          <Link to="/arenas" className="btn btn--outline btn--sm">View all arenas →</Link>
+        </motion.div>
+        {featured.length > 0 ? (
+          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {featured.map((a) => <motion.div key={a._id} {...reveal}><ArenaCard arena={a} /></motion.div>)}
+          </div>
+        ) : (
+          <div className="mt-8 surface-pad text-center text-gray-300">
+            Arenas are being added. <Link to="/signup" className="text-blue-300 underline">Own one? List it here.</Link>
+          </div>
+        )}
+      </section>
 
-                  {/* Price Badge */}
-                  <div className="absolute top-4 right-4">
-                    <span className="bg-gradient-to-r from-blue-600 to-blue-700 text-white text-sm font-bold px-4 py-2 rounded-full shadow-lg border border-blue-500/30">
-                      Rs {arena.pricePerHour || "1000"}/hr
-                    </span>
+      {/* 4 · It is alive: real people, right now (social proof + gentle urgency) */}
+      <section className="bg-slate-950 border-y border-slate-800">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-16">
+          <motion.div {...reveal} className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="eyebrow">Challenge feed</p>
+              <h2 className="section-title mt-2">Teams looking for a game right now</h2>
+            </div>
+            <Link to="/feed" className="btn btn--game btn--sm">See all challenges →</Link>
+          </motion.div>
+          {challenges.length > 0 ? (
+            <div className="mt-8 grid gap-5 md:grid-cols-3">
+              {challenges.map((c) => (
+                <motion.article key={c._id} {...reveal} className="surface-pad flex flex-col gap-3">
+                  <div className="flex items-center justify-between">
+                    <p className="font-semibold text-white">{c.teamName}</p>
+                    <SportBadge sport={c.sport} />
                   </div>
-
-                  {/* Hover Overlay */}
-                  <div className="absolute inset-0 bg-slate-900/80 opacity-0 group-hover:opacity-100 transition-all duration-500 flex items-center justify-center">
-                    <motion.button
-                      className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white px-6 py-3 rounded-lg font-semibold transition-all duration-300 flex items-center gap-2 shadow-lg border border-blue-500/30"
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                      initial={{ scale: 0.8, opacity: 0 }}
-                      whileInView={{ scale: 1, opacity: 1 }}
-                      transition={{ duration: 0.3 }}
-                    >
-                      <FaEye className="text-lg" /> View Details
-                    </motion.button>
-                  </div>
-                </div>
-
-                {/* Card Content */}
-                <div className="p-6 space-y-4">
-                  {/* Name & Location */}
-                  <div className="space-y-2">
-                    <h3 className="text-xl font-bold text-white group-hover:text-blue-400 transition-colors duration-300">
-                      {arena.name}
-                    </h3>
-                    <p className="text-sm text-slate-500 flex items-center">
-                      <FaMapMarkerAlt className="text-blue-400 mr-2" /> 
-                      {arena.location || "Unknown City"}
-                    </p>
-                  </div>
-
-                  {/* Ratings & Reviews - Using actual data */}
-                  <div className="flex justify-between items-center">
-                    {renderRating(arena.avgRating, arena.reviewCount)}
-                    <motion.button
-                      className="text-blue-400 hover:text-blue-300 font-semibold text-sm flex items-center gap-1"
-                      whileHover={{ scale: 1.05, x: 5 }}
-                      transition={{ duration: 0.2 }}
-                      onClick={(e) => {
-                        e.stopPropagation(); // Prevent card click when button is clicked
-                        navigate(`/arena/${arena._id}`);
-                      }}
-                    >
-                      Book Now →
-                    </motion.button>
-                  </div>
-                </div>
-              </motion.div>
-            ))
+                  <p className="text-gray-200">📍 {c.venue.name}</p>
+                  <p className="text-sm text-emerald-300">{c.playAt ? `🗓 ${format(new Date(c.playAt), "EEE d MMM, h:mm a")}` : "Flexible time"}</p>
+                  <button onClick={() => navigate("/feed")} className="btn btn--game btn--sm mt-auto">⚔️ Accept challenge</button>
+                </motion.article>
+              ))}
+            </div>
           ) : (
-            <div className="col-span-full text-center py-16">
-              <motion.div
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.6 }}
-                className="text-slate-500 space-y-6"
-              >
-                <div className="text-6xl mb-4">🏟️</div>
-                <p className="text-xl mb-6">No arenas available at the moment.</p>
-                <motion.button
-                  className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white px-8 py-4 rounded-lg font-semibold transition-all duration-300 shadow-lg border border-blue-500/30"
-                  onClick={() => navigate("/arenas")}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                >
-                  Explore Arenas
-                </motion.button>
-              </motion.div>
+            <div className="mt-8 surface-pad text-center">
+              <p className="text-white font-semibold">No open challenges yet – be the first.</p>
+              <p className="text-gray-300 mt-1">Post a challenge and teams near you will find it.</p>
+              <button onClick={() => navigate("/feed")} className="btn btn--game mt-4">Post a challenge</button>
             </div>
           )}
         </div>
+      </section>
 
-        {/* View All Button */}
-        {arenas.length > 0 && (
-          <motion.div
-            className="text-center mt-16"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-          >
-            <motion.button
-              className="bg-transparent border-2 border-blue-500/60 text-blue-300 hover:bg-gradient-to-r hover:from-blue-600/20 hover:to-blue-800/20 hover:text-white px-10 py-4 rounded-lg font-semibold transition-all duration-300 backdrop-blur-sm"
-              onClick={() => navigate("/arenas")}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-            >
-              View All Arenas
-            </motion.button>
-          </motion.div>
-        )}
-      </div>
-      
-      {/* Opponent finding call-to-action */}
-      <div className="container mx-auto max-w-screen-xl px-3 lg:px-6 pb-20">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="rounded-2xl border border-emerald-500/30 bg-gradient-to-r from-emerald-900/40 to-blue-900/40 p-8 md:p-12 text-center"
-        >
-          <h3 className="text-3xl md:text-4xl font-bold text-white mb-3">Booked a court but no opponent?</h3>
-          <p className="text-slate-300 max-w-2xl mx-auto mb-8">
-            Post your booking, let other teams ask to play you – or browse open matches and challenge a team near you.
-          </p>
-          <button
-            onClick={() => navigate("/opponents")}
-            className="bg-emerald-600 hover:bg-emerald-500 text-white px-8 py-4 rounded-lg font-semibold transition-all duration-300 shadow-lg"
-          >
-            Find an Opponent
-          </button>
+      {/* 5 · Second audience, placed where decided players have already scrolled past */}
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 py-16">
+        <motion.div {...reveal} className="surface-pad flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+          <div>
+            <h2 className="text-2xl font-bold text-white">Own an arena?</h2>
+            <p className="mt-1 text-gray-300 max-w-xl">List your courts, fill empty hours and see who is looking for a game near you.</p>
+          </div>
+          <Link to="/signup" className="btn btn--outline btn--lg shrink-0">List your arena</Link>
         </motion.div>
-      </div>
+      </section>
+
+      {/* 6 · Last impression: one clear next step */}
+      <section className="bg-gradient-to-r from-blue-900/60 to-emerald-900/40 border-t border-slate-800">
+        <motion.div {...reveal} className="mx-auto max-w-3xl px-4 py-16 text-center">
+          <h2 className="text-3xl sm:text-4xl font-bold text-white">Ready for your next game?</h2>
+          <p className="mt-3 text-gray-200">Find an arena in seconds – and a team to play against.</p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <Link to="/arenas" className="btn btn--primary btn--lg">Find an arena</Link>
+            <Link to="/feed" className="btn btn--game btn--lg">Find a game</Link>
+          </div>
+        </motion.div>
+      </section>
+
       <Footer />
     </div>
   );

@@ -67,13 +67,13 @@ const MyFeed = () => {
   const closePost = (id) => window.confirm("Close this challenge?") && act(() => axios.patch(`${API_BASE_URL}/api/feed/${id}/close`, {}, auth()), "Closed");
 
   const tabBtn = (key, label, n) => (
-    <button onClick={() => setTab(key)} className={`px-6 py-2 rounded-full font-medium border ${tab === key ? "bg-blue-700 border-blue-400 text-white" : "bg-black/40 border-blue-900/40 text-gray-300"}`}>
+    <button onClick={() => setTab(key)} className={`tab ${tab === key ? "tab--on" : "tab--off"}`}>
       {label} ({n})
     </button>
   );
 
   return (
-    <div className="min-h-screen bg-dark-950 py-10">
+    <div className="page py-10">
       <ToastContainer position="top-right" theme="dark" />
       <div className="container mx-auto max-w-4xl px-4">
         <h1 className="text-3xl font-bold text-white text-center mb-6">My Challenges</h1>
@@ -84,14 +84,14 @@ const MyFeed = () => {
 
         {loading ? <p className="text-center text-gray-400">Loading…</p> : tab === "posts" ? (
           posts.length === 0 ? (
-            <div className="text-center modern-card py-12">
+            <div className="text-center surface-pad py-12">
               <p className="text-gray-300 mb-4">You have no open challenges.</p>
-              <button className="btn-primary" onClick={() => navigate("/feed")}>Go to the feed →</button>
+              <button className="btn btn--primary" onClick={() => navigate("/feed")}>Go to the feed →</button>
             </div>
           ) : (
             <div className="space-y-6">
               {posts.map((p) => (
-                <div key={p._id} className="modern-card" data-testid="my-feed-post">
+                <div key={p._id} className="surface-pad" data-testid="my-feed-post">
                   <div className="flex flex-wrap justify-between gap-3">
                     <div>
                       <h3 className="text-xl font-bold text-white">{p.teamName} <SportBadge sport={p.sport} className="ml-2 align-middle" /></h3>
@@ -105,7 +105,7 @@ const MyFeed = () => {
                   </div>
                   <div className="mt-4 border-t border-blue-900/40 pt-4">
                     <p className="text-sm text-gray-400 mb-2">Teams that accepted ({p.challenges.length})</p>
-                    {p.challenges.length === 0 && <p className="text-sm text-gray-500">Nobody has answered yet.</p>}
+                    {p.challenges.length === 0 && <p className="text-sm text-gray-400">Nobody has answered yet.</p>}
                     {p.challenges.map((c) => (
                       <div key={c._id} className="rounded-lg bg-black/30 border border-blue-900/30 p-3 mb-2">
                         <div className="flex flex-wrap justify-between items-center gap-2">
@@ -115,8 +115,8 @@ const MyFeed = () => {
                           </div>
                           {c.status === "pending" && p.status === "open" ? (
                             <div className="flex gap-2">
-                              <button onClick={() => respond(c._id, "accept")} className="px-4 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-sm">Accept</button>
-                              <button onClick={() => respond(c._id, "reject")} className="px-4 py-1 rounded bg-slate-700 hover:bg-slate-600 text-white text-sm">Reject</button>
+                              <button onClick={() => respond(c._id, "accept")} className="btn btn--game btn--sm">Accept</button>
+                              <button onClick={() => respond(c._id, "reject")} className="btn btn--quiet btn--sm">Reject</button>
                             </div>
                           ) : <Pill status={c.status} />}
                         </div>
@@ -129,14 +129,14 @@ const MyFeed = () => {
             </div>
           )
         ) : answers.length === 0 ? (
-          <div className="text-center modern-card py-12">
+          <div className="text-center surface-pad py-12">
             <p className="text-gray-300 mb-4">You have not accepted any challenge yet.</p>
-            <button className="btn-primary" onClick={() => navigate("/feed")}>Browse the feed →</button>
+            <button className="btn btn--primary" onClick={() => navigate("/feed")}>Browse the feed →</button>
           </div>
         ) : (
           <div className="space-y-6">
             {answers.map((c) => (
-              <div key={c._id} className="modern-card" data-testid="my-feed-answer">
+              <div key={c._id} className="surface-pad" data-testid="my-feed-answer">
                 <div className="flex flex-wrap justify-between gap-3">
                   <div>
                     <h3 className="text-xl font-bold text-white">vs {c.post.teamName} <SportBadge sport={c.post.sport} className="ml-2 align-middle" /></h3>

@@ -248,6 +248,11 @@ const arenaForm = (name, sport, price) => {
   assert.strictEqual(await FeedComment.countDocuments({ post: fp._id }), 0); assert.strictEqual(await FeedChallenge.countDocuments({ post: fp._id }), 0);
   r = await api("POST", `/api/feed/${fp._id}/comments`, { token: bob, json: { text: "hi" } }); assert.strictEqual(r.status, 404); ok("feed: deleting a post also removes its comments and challenges");
 
+  console.log("Public stats");
+  r = await api("GET", "/api/stats");
+  assert.strictEqual(r.status, 200); assert.ok(r.data.arenas >= 1 && r.data.players >= 3 && r.data.bookings >= 1);
+  assert.deepStrictEqual(Object.keys(r.data).sort(), ["arenas", "bookings", "openChallenges", "players"]); ok("stats: real aggregate counts only (no personal data)");
+
   console.log("Misc");
   r = await api("POST", `/api/create/arena/${futsal._id}/review`, { token: bob, json: { rating: 5, comment: "great" } });
   assert.strictEqual(r.status, 403); ok("cannot review before the booked time has finished");
