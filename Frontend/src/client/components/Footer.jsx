@@ -22,9 +22,12 @@ const Footer = () => {
             transition={{ duration: 0.5 }}
           >
             <div>
-              <h2 className="font-bold text-3xl text-transparent bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text mb-4">
-                {APP_NAME}
-              </h2>
+              <div className="mb-4 flex items-center gap-3">
+                <img src={IMG.logo} alt="" className="h-10 w-10" />
+                <h2 className="font-bold text-3xl text-transparent bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text">
+                  {APP_NAME}
+                </h2>
+              </div>
               <p className="text-slate-400 text-base leading-relaxed max-w-md">
                 Your premier destination for finding and booking cricksal and futsal arenas – and for finding a team to play against. We connect players with top-quality facilities across the region.
               </p>
@@ -44,8 +47,7 @@ const Footer = () => {
             <ul className="space-y-4">
               {[
                 { to: "/arenas", label: "Find Arenas" },
-                { to: "/feed", label: "Challenge Feed" },
-                { to: "/opponents", label: "Find Opponent" },
+                { to: "/feed", label: "Find a Game" },
                 { to: "/mybooking", label: "My Bookings" },
                 { to: "/about", label: "About Us" },
                 { to: "/contact", label: "Contact" }
@@ -126,18 +128,14 @@ const Footer = () => {
           viewport={{ once: true }} whileInView={{ opacity: 1 }}
           transition={{ duration: 0.5, delay: 0.4 }}
         >
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-            <div className="text-slate-500 text-sm text-center md:text-left">
-              <p>© {new Date().getFullYear()} <span className="inline-flex items-center gap-2"><img src={IMG.logo} alt="" className="h-8 w-8" />{APP_NAME}</span>. All rights reserved.</p>
-            </div>
-            <div className="flex gap-6 text-sm">
-              <Link to="/privacy" className="text-slate-500 hover:text-blue-400 transition-colors duration-300">
-                Privacy Policy
-              </Link>
-              <Link to="/terms" className="text-slate-500 hover:text-blue-400 transition-colors duration-300">
-                Terms of Service
-              </Link>
-            </div>
+          <div className="flex flex-col-reverse items-center gap-3 md:flex-row md:justify-between">
+            <p className="text-center text-sm text-gray-400 md:text-left">
+              © {new Date().getFullYear()} {APP_NAME}. All rights reserved.
+            </p>
+            <nav aria-label="Legal" className="flex flex-wrap justify-center gap-x-6 text-sm">
+              <Link to="/privacy" className="inline-flex min-h-[44px] items-center text-gray-300 transition-colors hover:text-white">Privacy Policy</Link>
+              <Link to="/terms" className="inline-flex min-h-[44px] items-center text-gray-300 transition-colors hover:text-white">Terms of Service</Link>
+            </nav>
           </div>
         </motion.div>
       </div>
