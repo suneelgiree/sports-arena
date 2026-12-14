@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Sports arena">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1b4a"/><stop offset="1" stop-color="#052e2b"/></linearGradient>
+<radialGradient id="glow" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#38bdf8" stop-opacity=".45"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient></defs>
+<rect width="1200" height="600" fill="url(#bg)"/><rect width="1200" height="600" fill="url(#glow)"/>
+<g transform="translate(600 360) scale(1 .42)"><rect x="-430" y="-250" width="860" height="500" rx="40" fill="#16a34a" fill-opacity=".85"/>
+<g fill="none" stroke="#fff" stroke-width="7"><rect x="-400" y="-220" width="800" height="440" rx="10"/><path d="M0 -220v440"/><circle r="84"/><path d="M-400 -100a110 110 0 0 1 0 200"/><path d="M400 -100a110 110 0 0 0 0 200"/></g></g>
+<g transform="translate(600 300)"><circle r="46" fill="#fff" stroke="#0f172a" stroke-width="6"/><polygon points="0,-21 20,-7 12.5,16.5 -12.5,16.5 -20,-7" fill="#0f172a"/><path d="M0 -21v-22M20 -7l21 -7M12.5 16.5l13 17M-12.5 16.5l-13 17M-20 -7l-21 -7" stroke="#0f172a" stroke-width="5" stroke-linecap="round"/></g>
+<g fill="#fff" fill-opacity=".5"><circle cx="150" cy="110" r="3"/><circle cx="260" cy="60" r="2"/><circle cx="1010" cy="90" r="3"/><circle cx="1100" cy="170" r="2"/><circle cx="90" cy="250" r="2"/></g>
+</svg>

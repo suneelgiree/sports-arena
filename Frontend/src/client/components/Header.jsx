@@ -4,6 +4,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { FaBars, FaTimes, FaChevronDown } from "react-icons/fa";
 import { logout } from "../../features/user/userSlice";
 import { APP_NAME } from "../../config/app";
+import { IMG } from "../../config/images";
 
 // Three main destinations only (Hick's law: fewer choices = faster decisions).
 // "Find a Game" covers both the challenge feed and booked games needing a team.
@@ -50,7 +51,8 @@ const Header = () => {
   return (
     <header className="sticky top-0 z-50 border-b border-slate-800 bg-slate-950/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Link to="/" className="whitespace-nowrap text-xl sm:text-2xl font-bold text-blue-400" aria-label={`${APP_NAME} home`}>
+        <Link to="/" className="flex items-center gap-2 whitespace-nowrap text-xl sm:text-2xl font-bold text-blue-400" aria-label={`${APP_NAME} home`}>
+          <img src={IMG.logo} alt="" className="h-8 w-8 sm:h-9 sm:w-9" />
           {APP_NAME}
         </Link>
 

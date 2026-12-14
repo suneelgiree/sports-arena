@@ -8,6 +8,7 @@ import Hero from "../components/Hero";
 import Footer from "../components/Footer";
 import ArenaCard from "../components/ArenaCard";
 import SportBadge from "../components/SportBadge";
+import { IMG, sportIcon } from "../../config/images";
 
 const FEATURED_MAX = 6; // more than ~6 options at once makes people choose less, not more
 
@@ -19,9 +20,9 @@ const reveal = {
 };
 
 const STEPS = [
-  { n: "1", title: "Pick an arena", text: "Search by sport and area. See real prices and photos before you decide." },
-  { n: "2", title: "Choose a time", text: "Select a day and a free hour. Your slot is confirmed instantly." },
-  { n: "3", title: "Find your opponent", text: "Post your booking or a challenge and let teams near you say yes." },
+  { n: "1", img: IMG.steps.search, title: "Pick an arena", text: "Search by sport and area. See real prices and photos before you decide." },
+  { n: "2", img: IMG.steps.book, title: "Choose a time", text: "Select a day and a free hour. Your slot is confirmed instantly." },
+  { n: "3", img: IMG.steps.play, title: "Find your opponent", text: "Post your booking or a challenge and let teams near you say yes." },
 ];
 
 const Home = () => {
@@ -42,7 +43,7 @@ const Home = () => {
         { n: stats.arenas, label: stats.arenas === 1 ? "arena listed" : "arenas listed" },
         { n: stats.players, label: stats.players === 1 ? "player" : "players" },
         { n: stats.bookings, label: stats.bookings === 1 ? "game booked" : "games booked" },
-        { n: stats.openChallenges, label: "open challenges" },
+        { n: stats.openChallenges, label: stats.openChallenges === 1 ? "open challenge" : "open challenges" },
       ].filter((x) => x.n > 0)
     : [];
 
@@ -74,8 +75,8 @@ const Home = () => {
         <div className="mt-10 grid gap-5 md:grid-cols-3">
           {STEPS.map((s, i) => (
             <motion.div key={s.n} {...reveal} transition={{ duration: 0.5, delay: i * 0.1 }} className="surface-pad">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white font-bold">{s.n}</span>
-              <h3 className="mt-4 text-lg font-semibold text-white">{s.title}</h3>
+              <img src={s.img} alt="" className="mx-auto h-28 w-28" loading="lazy" />
+              <h3 className="mt-4 text-lg font-semibold text-white"><span className="text-emerald-400">{s.n}.</span> {s.title}</h3>
               <p className="mt-1 text-gray-300">{s.text}</p>
             </motion.div>
           ))}
@@ -117,7 +118,7 @@ const Home = () => {
               {challenges.map((c) => (
                 <motion.article key={c._id} {...reveal} className="surface-pad flex flex-col gap-3">
                   <div className="flex items-center justify-between">
-                    <p className="font-semibold text-white">{c.teamName}</p>
+                    <p className="flex items-center gap-2 font-semibold text-white"><img src={sportIcon(c.sport)} alt="" className="h-6 w-6" />{c.teamName}</p>
                     <SportBadge sport={c.sport} />
                   </div>
                   <p className="text-gray-200">📍 {c.venue.name}</p>
@@ -139,7 +140,8 @@ const Home = () => {
       {/* 5 · Second audience, placed where decided players have already scrolled past */}
       <section className="mx-auto max-w-6xl px-4 sm:px-6 py-16">
         <motion.div {...reveal} className="surface-pad flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-          <div>
+          <img src={IMG.owner} alt="" className="hidden md:block w-52 shrink-0" loading="lazy" />
+          <div className="md:flex-1">
             <h2 className="text-2xl font-bold text-white">Own an arena?</h2>
             <p className="mt-1 text-gray-300 max-w-xl">List your courts, fill empty hours and see who is looking for a game near you.</p>
           </div>
@@ -148,8 +150,9 @@ const Home = () => {
       </section>
 
       {/* 6 · Last impression: one clear next step */}
-      <section className="bg-gradient-to-r from-blue-900/60 to-emerald-900/40 border-t border-slate-800">
+      <section className="bg-gradient-to-r from-blue-900/60 to-emerald-900/40 border-t border-slate-800" style={{ backgroundImage: `url(${IMG.pattern})` }}>
         <motion.div {...reveal} className="mx-auto max-w-3xl px-4 py-16 text-center">
+          <img src={IMG.versus} alt="" className="mx-auto mb-6 w-60" loading="lazy" />
           <h2 className="text-3xl sm:text-4xl font-bold text-white">Ready for your next game?</h2>
           <p className="mt-3 text-gray-200">Find an arena in seconds – and a team to play against.</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">

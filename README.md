@@ -41,6 +41,8 @@ The owner form, filters, badges and match pages read the list from `GET /api/spo
 ## UI
 The look and the reasoning behind where each section sits are documented in [DESIGN.md](DESIGN.md).
 
+The illustration set (logo, sport icons, court art, empty states, 404) is described under *Images* in DESIGN.md.
+
 ## Run with Docker
 ```bash
 cp .env.docker.example .env.docker      # then edit JWT_SECRET, CORS_ORIGIN, VITE_API_URL

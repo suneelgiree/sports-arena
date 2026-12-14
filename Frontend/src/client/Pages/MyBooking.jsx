@@ -4,10 +4,12 @@ import axios from "axios";
 import { format } from "date-fns";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import { API_BASE_URL, getImageUrl } from "../../config/api";
+import { API_BASE_URL } from "../../config/api";
 import PostMatchModal from "../components/PostMatchModal";
 import SportBadge from "../components/SportBadge";
 import EmptyState from "../components/EmptyState";
+import ArenaImage from "../components/ArenaImage";
+import { IMG } from "../../config/images";
 
 const TABS = [
   { key: "upcoming", label: "Upcoming" },
@@ -64,7 +66,7 @@ const MyBooking = () => {
     return (
       <article key={b._id} className="surface-pad flex flex-col gap-4 sm:flex-row" data-testid="booking-card">
         <div className="h-28 w-full sm:w-40 shrink-0 overflow-hidden rounded-xl bg-slate-800">
-          {b.arena?.images?.[0] && <img src={getImageUrl(b.arena.images[0])} alt="" className="h-full w-full object-cover" />}
+          <ArenaImage arena={b.arena} alt="" className="h-full w-full object-cover" />
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -124,7 +126,7 @@ const MyBooking = () => {
         ) : list.length ? (
           <div className="space-y-5">{list.map(card)}</div>
         ) : (
-          <EmptyState icon="📅" {...empty} />
+          <EmptyState image={IMG.empty.bookings} {...empty} />
         )}
       </main>
 

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Cricksal">
+<g transform="rotate(-40 24 24)"><rect x="19" y="3" width="10" height="26" rx="3" fill="#e9c58e" stroke="#7c4a14" stroke-width="1.6"/><rect x="22.2" y="28" width="3.6" height="14" rx="1.6" fill="#7c4a14"/><path d="M21 9h6M21 14h6" stroke="#b9873f" stroke-width="1.2" stroke-linecap="round"/></g>
+<circle cx="35" cy="36" r="8" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.6"/>
+<path d="M29.4 33c3.6 1.6 7.4 1.6 11.2 0M29.4 39c3.6-1.6 7.4-1.6 11.2 0" stroke="#fff" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+</svg>

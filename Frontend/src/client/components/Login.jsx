@@ -3,7 +3,7 @@ import { useDispatch } from "react-redux";
 import axios from "axios";
 import { login } from "../../features/user/userSlice";
 import { useNavigate, Link } from "react-router-dom";
-import arenaimage from "../../image/2.jpg"; 
+import AuthArt from "./AuthArt";
 import { ToastContainer, toast } from 'react-toastify';
 import { motion } from "framer-motion";
 import { FaEnvelope, FaLock, FaEye, FaEyeSlash } from "react-icons/fa";
@@ -209,25 +209,7 @@ const Login = () => {
             </motion.p>
           </div>
 
-          {/* Image Section */}
-          <div className="w-full md:w-1/2 relative hidden md:block">
-            <img
-              src={arenaimage}
-              alt="Sports Arena"
-              className="object-cover w-full h-full"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-black/10 flex items-end justify-center pb-12">
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.3 }}
-                className="text-center px-8"
-              >
-                <h3 className="text-blue-400 text-2xl font-bold mb-3">Join the Sports Arena Community Today</h3>
-                <p className="text-gray-300 text-sm font-medium">Book arenas and find opponents near you</p>
-              </motion.div>
-            </div>
-          </div>
+          <AuthArt title="Welcome back – your next game is waiting" points={["Book an arena in seconds", "Find a team to play against", "Manage everything in one place"]} />
         </motion.div>
       </div>
     </div>

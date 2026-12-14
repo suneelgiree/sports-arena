@@ -4,12 +4,13 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { format } from "date-fns";
-import { API_BASE_URL, getImageUrl } from "../../config/api";
+import { API_BASE_URL } from "../../config/api";
 import DateStrip from "../components/DateStrip";
 import Stepper from "../components/Stepper";
 import Rating from "../components/Rating";
 import SportBadge from "../components/SportBadge";
 import EmptyState from "../components/EmptyState";
+import ArenaImage from "../components/ArenaImage";
 
 const todayLocal = () => format(new Date(), "yyyy-MM-dd");
 const STEPS = ["Choose a date", "Choose a time", "Confirm"];
@@ -131,7 +132,7 @@ const BookArena = () => {
   const Summary = (
     <div className="surface-pad space-y-4">
       <div className="flex gap-3">
-        {arena.images?.[0] && <img src={getImageUrl(arena.images[0])} alt="" className="h-16 w-16 rounded-lg object-cover" />}
+        <ArenaImage arena={arena} alt="" className="h-16 w-16 rounded-lg object-cover" />
         <div className="min-w-0">
           <p className="font-semibold text-white truncate">{arena.name}</p>
           <p className="text-sm text-gray-300 truncate">{arena.location}</p>

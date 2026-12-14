@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 240" role="img" aria-label="Team versus team">
+<defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient>
+<linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#047857"/></linearGradient></defs>
+<ellipse cx="210" cy="218" rx="170" ry="12" fill="#000" fill-opacity=".35"/>
+<path d="M40 40h120v78c0 38-26 62-60 78-34-16-60-40-60-78z" fill="url(#a)" stroke="#bfdbfe" stroke-width="5" stroke-linejoin="round"/>
+<path d="M260 40h120v78c0 38-26 62-60 78-34-16-60-40-60-78z" fill="url(#b)" stroke="#a7f3d0" stroke-width="5" stroke-linejoin="round"/>
+<g fill="#fff"><circle cx="100" cy="92" r="20" fill-opacity=".92"/><path d="M62 156c0-26 17-42 38-42s38 16 38 42z" fill-opacity=".92"/>
+<circle cx="320" cy="92" r="20" fill-opacity=".92"/><path d="M282 156c0-26 17-42 38-42s38 16 38 42z" fill-opacity=".92"/></g>
+<circle cx="210" cy="112" r="38" fill="#0f172a" stroke="#f59e0b" stroke-width="6"/>
+<path d="M214 84l-22 32h18l-6 26 24-34h-18z" fill="#f59e0b"/>
+</svg>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 240" role="img" aria-label="Page not found">
+<ellipse cx="210" cy="212" rx="160" ry="11" fill="#000" fill-opacity=".35"/>
+<g font-family="Arial Black,Arial,Helvetica,sans-serif" font-weight="900" font-size="150" fill="#1e293b" stroke="#60a5fa" stroke-width="4"><text x="20" y="170">4</text><text x="290" y="170">4</text></g>
+<g transform="translate(210 118)"><circle r="62" fill="#fff" stroke="#0f172a" stroke-width="6"/><polygon points="0,-28 27,-9 17,23 -17,23 -27,-9" fill="#0f172a"/><path d="M0 -28v-30M27 -9l28 -9M17 23l17 24M-17 23l-17 24M-27 -9l-28 -9" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/></g>
+</svg>

@@ -7,6 +7,8 @@ import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { API_BASE_URL } from "../../config/api";
 import SportBadge from "../components/SportBadge";
+import EmptyState from "../components/EmptyState";
+import { IMG } from "../../config/images";
 
 const auth = () => ({ headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } });
 const STYLE = {
@@ -84,10 +86,7 @@ const MyFeed = () => {
 
         {loading ? <p className="text-center text-gray-400">Loading…</p> : tab === "posts" ? (
           posts.length === 0 ? (
-            <div className="text-center surface-pad py-12">
-              <p className="text-gray-300 mb-4">You have no open challenges.</p>
-              <button className="btn btn--primary" onClick={() => navigate("/feed")}>Go to the feed →</button>
-            </div>
+            <EmptyState image={IMG.empty.games} title="You have no open challenges" action={<button className="btn btn--primary" onClick={() => navigate("/feed")}>Go to the feed</button>} />
           ) : (
             <div className="space-y-6">
               {posts.map((p) => (
@@ -129,10 +128,7 @@ const MyFeed = () => {
             </div>
           )
         ) : answers.length === 0 ? (
-          <div className="text-center surface-pad py-12">
-            <p className="text-gray-300 mb-4">You have not accepted any challenge yet.</p>
-            <button className="btn btn--primary" onClick={() => navigate("/feed")}>Browse the feed →</button>
-          </div>
+          <EmptyState image={IMG.empty.games} title="You have not accepted any challenge yet" action={<button className="btn btn--primary" onClick={() => navigate("/feed")}>Browse the feed</button>} />
         ) : (
           <div className="space-y-6">
             {answers.map((c) => (

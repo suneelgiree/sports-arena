@@ -8,6 +8,7 @@ import { toast } from "react-toastify";
 import { API_BASE_URL } from "../../config/api";
 import { SKILL_LEVELS, labelOf, mapsUrl } from "../../config/app";
 import SportBadge from "./SportBadge";
+import { sportIcon } from "../../config/images";
 import LocationPicker from "./LocationPicker";
 
 const auth = () => ({ headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } });
@@ -104,8 +105,8 @@ const FeedCard = ({ post, onDeleted }) => {
     <article className="surface-pad space-y-3" data-testid="feed-card">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-blue-800 flex items-center justify-center text-white font-bold">
-            {post.author.name.charAt(0)}
+          <div className="w-10 h-10 rounded-full bg-slate-800 border border-slate-600 flex items-center justify-center">
+            <img src={sportIcon(post.sport)} alt="" className="h-6 w-6" />
           </div>
           <div>
             <p className="text-white font-semibold">{post.teamName} <span className="text-gray-400 font-normal text-sm">· {post.author.name}</span></p>

@@ -35,3 +35,24 @@ Minimum tap target 44 px. Text on dark backgrounds is never darker than `text-gr
 - invent numbers or claims ("500+ courts", "verified"), or show "0" as proof
 - add a 4th main-menu item – put it under an existing one (tabs) instead
 - use red for anything except destructive actions
+
+## Images
+All illustrations are original SVG files in `Frontend/public/images/` (about 14 KB in total) and are mapped in
+`Frontend/src/config/images.js`. Real photos uploaded by arena owners always win; illustrations are the fallback.
+
+| Where | Image |
+|---|---|
+| Browser tab, bookmarks, phone home-screen | `favicon.svg`, `logo-mark.svg` |
+| Header and footer | `logo-mark.svg` |
+| Link previews (WhatsApp, Facebook) | `/og-image.png` – set an absolute URL in `index.html` once you have a domain |
+| Sport badges, sport tabs, challenge cards | `sport-futsal.svg`, `sport-cricksal.svg` |
+| Arena with no photo or a broken photo | `arena-futsal.svg`, `arena-cricksal.svg` (via `<ArenaImage>`) |
+| Home "how it works" | `step-search.svg`, `step-book.svg`, `step-play.svg` |
+| Home owner band / final call to action | `owner-arena.svg`, `versus.svg` + `pattern-court.svg` |
+| Empty lists | `empty-search.svg`, `empty-bookings.svg`, `empty-games.svg` (via `<EmptyState image=…>`) |
+| Login / Sign up side panel | `versus.svg` (via `<AuthArt>`) |
+| About page | `about-hero.svg`, the two arena illustrations |
+| Unknown address | `404.svg` (`NotFound` page) |
+
+Rules: never hot-link pictures from other websites; add a new sport by dropping `sport-<key>.svg` and
+`arena-<key>.svg` into the folder and listing them in `images.js`; give every decorative image `alt=""`.

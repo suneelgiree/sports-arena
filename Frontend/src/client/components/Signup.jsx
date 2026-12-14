@@ -1,7 +1,7 @@
 import { useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
-import arenaimage from "../../image/4.jpg"; 
+import AuthArt from "./AuthArt";
 import { ToastContainer, toast } from 'react-toastify';
 import { motion } from "framer-motion";
 import { FaUser, FaEnvelope, FaPhone, FaMapMarkerAlt, FaLock, FaUserShield } from "react-icons/fa";
@@ -364,25 +364,7 @@ const Signup = () => {
             </motion.p>
           </div>
 
-          {/* Image Section */}
-          <div className="w-full md:w-1/2 relative hidden md:block">
-            <img
-              src={arenaimage}
-              alt="Sports Arena"
-              className="object-cover w-full h-full"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-black/10 flex items-end justify-center pb-12">
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.3 }}
-                className="text-center px-8"
-              >
-                <h3 className="text-blue-400 text-2xl font-bold mb-3">Join the Sports Arena Community Today</h3>
-                <p className="text-gray-300 text-sm font-medium">Book arenas and find opponents near you</p>
-              </motion.div>
-            </div>
-          </div>
+          <AuthArt title="Join Sports Arena – it is free" points={["Cricksal, futsal and more", "Challenge teams near you", "Cancel any time before your game"]} />
         </motion.div>
       </div>
     </div>

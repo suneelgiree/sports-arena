@@ -1,5 +1,6 @@
 import { APP_NAME, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_DISPLAY, SUPPORT_ADDRESS } from "../../config/app";
 import { Link } from "react-router-dom";
+import { IMG } from "../../config/images";
 import { FaMapMarkerAlt, FaPhone, FaEnvelope } from "react-icons/fa";
 import { motion } from "framer-motion";
 
@@ -127,7 +128,7 @@ const Footer = () => {
         >
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="text-slate-500 text-sm text-center md:text-left">
-              <p>© {new Date().getFullYear()} {APP_NAME}. All rights reserved.</p>
+              <p>© {new Date().getFullYear()} <span className="inline-flex items-center gap-2"><img src={IMG.logo} alt="" className="h-8 w-8" />{APP_NAME}</span>. All rights reserved.</p>
             </div>
             <div className="flex gap-6 text-sm">
               <Link to="/privacy" className="text-slate-500 hover:text-blue-400 transition-colors duration-300">

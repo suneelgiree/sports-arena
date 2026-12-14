@@ -6,6 +6,7 @@ import { API_BASE_URL } from "../../config/api";
 import useSports from "../../config/useSports";
 import ArenaCard from "../components/ArenaCard";
 import EmptyState from "../components/EmptyState";
+import { IMG, sportIcon } from "../../config/images";
 import Footer from "../components/Footer";
 
 const FindArenas = () => {
@@ -71,6 +72,7 @@ const FindArenas = () => {
         <div className="flex flex-wrap justify-center gap-2 mb-6" role="group" aria-label="Sport">
           {[{ key: "", label: "All sports" }, ...sports].map((s) => (
             <button key={s.key || "all"} onClick={() => change({ sport: s.key }, true)} aria-pressed={f.sport === s.key} className={`tab ${f.sport === s.key ? "tab--on" : "tab--off"}`}>
+              {s.key && <img src={sportIcon(s.key)} alt="" className="mr-2 h-5 w-5" />}
               {s.label}
             </button>
           ))}
@@ -117,6 +119,7 @@ const FindArenas = () => {
           </div>
         ) : arenas.length === 0 ? (
           <EmptyState
+            image={IMG.empty.search}
             title="No arenas match your search"
             text="Try another area, widen the price range, or look at all sports."
             action={filtered && <button onClick={clear} className="btn btn--primary">Clear filters</button>}

@@ -19,6 +19,7 @@ import FindOpponent from './client/Pages/FindOpponent';
 import Feed from './client/Pages/Feed';
 import MyFeed from './client/Pages/MyFeed';
 import { Contact, Privacy, Terms } from './client/Pages/InfoPages';
+import NotFound from './client/Pages/NotFound';
 import MyMatches from './client/Pages/MyMatches';
 import PaymentSuccess from './client/Pages/PaymentSuccess';
 import UserProfile from './client/Pages/UserProfile';
@@ -95,7 +96,7 @@ const App = () => {
             <Route path="/arena/:id" element={<ArenaDetail />} />
             <Route path="/book/:id" element={<BookArena />} />
 
-            <Route path="*" element={<Navigate to="/" />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </>
       )}

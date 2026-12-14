@@ -8,6 +8,8 @@ import "react-toastify/dist/ReactToastify.css";
 import { API_BASE_URL } from "../../config/api";
 import { SKILL_LEVELS, labelOf, costTerms, MONEY_NOTE } from "../../config/app";
 import SportBadge from "../components/SportBadge";
+import EmptyState from "../components/EmptyState";
+import { IMG } from "../../config/images";
 
 const authHeaders = () => ({ headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } });
 const dateOf = (d) => new Date(d).toISOString().slice(0, 10);
@@ -196,10 +198,7 @@ const MyMatches = () => {
           <p className="text-center text-gray-400">Loading…</p>
         ) : tab === "posts" ? (
           posts.length === 0 ? (
-            <div className="text-center surface-pad py-12">
-              <p className="text-gray-300 mb-4">You have not posted a match yet. Open My Bookings and press “Find Opponent”.</p>
-              <button className="btn btn--primary" onClick={() => navigate("/mybooking")}>My Bookings →</button>
-            </div>
+            <EmptyState image={IMG.empty.games} title="You have not posted a match yet" text="Open My Bookings and press “Find opponent” on an upcoming game." action={<button className="btn btn--primary" onClick={() => navigate("/mybooking")}>My bookings</button>} />
           ) : (
             <div className="space-y-6">
               {posts.map((post) => (
@@ -252,10 +251,7 @@ const MyMatches = () => {
             </div>
           )
         ) : requests.length === 0 ? (
-          <div className="text-center surface-pad py-12">
-            <p className="text-gray-300 mb-4">You have not asked to join any match yet.</p>
-            <button className="btn btn--primary" onClick={() => navigate("/opponents")}>Find Opponent →</button>
-          </div>
+          <EmptyState image={IMG.empty.games} title="You have not asked to join any match yet" action={<button className="btn btn--primary" onClick={() => navigate("/feed")}>Find a game</button>} />
         ) : (
           <div className="space-y-6">
             {requests.map((r) => (

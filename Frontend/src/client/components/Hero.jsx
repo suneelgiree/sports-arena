@@ -4,6 +4,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { FaSearch } from "react-icons/fa";
 import useSports from "../../config/useSports";
+import { sportIcon } from "../../config/images";
 
 // Above the fold: ONE promise, ONE search (the fastest path to a booking), ONE quiet alternative.
 const Hero = ({ openChallenges = 0 }) => {
@@ -37,6 +38,7 @@ const Hero = ({ openChallenges = 0 }) => {
             <div className="flex flex-wrap gap-2" role="group" aria-label="Sport">
               {[{ key: "", label: "Any sport" }, ...sports].map((s) => (
                 <button type="button" key={s.key || "any"} onClick={() => setSport(s.key)} aria-pressed={sport === s.key} className={`tab ${sport === s.key ? "tab--on" : "tab--off"}`}>
+                  {s.key && <img src={sportIcon(s.key)} alt="" className="mr-2 h-5 w-5" />}
                   {s.label}
                 </button>
               ))}

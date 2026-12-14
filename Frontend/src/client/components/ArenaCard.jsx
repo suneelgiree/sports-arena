@@ -1,7 +1,7 @@
 import PropTypes from "prop-types";
 import { Link, useNavigate } from "react-router-dom";
 import { FaMapMarkerAlt } from "react-icons/fa";
-import { getImageUrl } from "../../config/api";
+import ArenaImage from "./ArenaImage";
 import SportBadge from "./SportBadge";
 import Rating from "./Rating";
 
@@ -12,11 +12,7 @@ const ArenaCard = ({ arena }) => {
   return (
     <article className="surface overflow-hidden flex flex-col transition hover:border-blue-500/60 hover:-translate-y-0.5" data-testid="arena-card">
       <Link to={`/arena/${arena._id}`} className="relative block aspect-[16/10] bg-slate-800" aria-label={`View ${arena.name}`}>
-        {arena.images?.[0] ? (
-          <img src={getImageUrl(arena.images[0])} alt={arena.name} loading="lazy" className="h-full w-full object-cover" />
-        ) : (
-          <div className="h-full w-full flex items-center justify-center text-gray-400 text-sm">No photo yet</div>
-        )}
+        <ArenaImage arena={arena} className="h-full w-full object-cover" />
         <SportBadge sport={arena.sport} className="absolute top-3 left-3" />
       </Link>
 

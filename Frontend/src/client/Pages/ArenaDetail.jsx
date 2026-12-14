@@ -6,6 +6,8 @@ import Footer from "../components/Footer";
 import Review from "../components/Review";
 import Rating from "../components/Rating";
 import EmptyState from "../components/EmptyState";
+import ArenaImage from "../components/ArenaImage";
+import { IMG } from "../../config/images";
 import SportBadge from "../components/SportBadge";
 import { API_BASE_URL, getImageUrl } from "../../config/api";
 
@@ -40,7 +42,7 @@ const ArenaDetail = () => {
   if (loading) return <div className="page flex items-center justify-center"><p className="text-gray-300" role="status">Loading arena…</p></div>;
   if (error || !arena) return (
     <div className="page page-inner">
-      <EmptyState icon="🔍" title={error || "Arena not found"} action={<Link to="/arenas" className="btn btn--primary">Browse arenas</Link>} />
+      <EmptyState image={IMG.notFound} title={error || "Arena not found"} action={<Link to="/arenas" className="btn btn--primary">Browse arenas</Link>} />
     </div>
   );
 
@@ -72,7 +74,7 @@ const ArenaDetail = () => {
             {/* 2 · See it (one big photo + thumbnails) */}
             <section aria-label="Photos">
               <div className="aspect-[16/10] overflow-hidden rounded-2xl bg-slate-800">
-                {images[photo] && <img src={getImageUrl(images[photo])} alt={`${arena.name} photo ${photo + 1}`} className="h-full w-full object-cover" />}
+                <ArenaImage arena={arena} index={photo} alt={`${arena.name} photo ${photo + 1}`} loading="eager" className="h-full w-full object-cover" />
               </div>
               {images.length > 1 && (
                 <div className="mt-3 flex gap-3 overflow-x-auto pb-1">

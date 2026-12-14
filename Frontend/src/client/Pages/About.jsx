@@ -11,7 +11,7 @@ const About = () => {
       <section
         className="relative bg-cover bg-center h-[70vh] flex items-center justify-center overflow-hidden"
         style={{
-          backgroundImage: `linear-gradient(135deg, rgba(15, 23, 42, 0.9) 0%, rgba(30, 58, 138, 0.8) 50%, rgba(15, 23, 42, 0.9) 100%), url('https://images.pexels.com/photos/163452/basketball-dunk-blue-game-163452.jpeg?auto=compress&cs=tinysrgb&w=1920&h=1080&fit=crop')`,
+          backgroundImage: `linear-gradient(135deg, rgba(15, 23, 42, 0.9) 0%, rgba(30, 58, 138, 0.8) 50%, rgba(15, 23, 42, 0.9) 100%), url('/images/about-hero.svg')`,
         }}
       >
         <div className="absolute inset-0">
@@ -107,11 +107,10 @@ const About = () => {
               className="relative"
             >
               <div className="relative rounded-2xl overflow-hidden shadow-2xl">
-                <img
-                  src="https://images.pexels.com/photos/1661950/pexels-photo-1661950.jpeg?auto=compress&cs=tinysrgb&w=800&h=600&fit=crop"
-                  alt="Players in action"
-                  className="w-full h-96 object-cover"
-                />
+                <div className="grid grid-cols-2 gap-2 bg-slate-900 p-2">
+                  <img src="/images/arena-futsal.svg" alt="Futsal court" className="h-80 w-full rounded-xl object-cover" loading="lazy" />
+                  <img src="/images/arena-cricksal.svg" alt="Cricksal pitch" className="h-80 w-full rounded-xl object-cover" loading="lazy" />
+                </div>
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-transparent"></div>
               </div>
               

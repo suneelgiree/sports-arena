@@ -8,6 +8,8 @@ import { API_BASE_URL } from "../../config/api";
 import useSports from "../../config/useSports";
 import FeedCard from "../components/FeedCard";
 import FeedComposer from "../components/FeedComposer";
+import EmptyState from "../components/EmptyState";
+import { IMG } from "../../config/images";
 import PlayTabs from "../components/PlayTabs";
 
 const inputCls = "field !w-auto";
@@ -147,10 +149,7 @@ const Feed = () => {
 
         {loading && <p className="text-center text-gray-400 py-8">Loading…</p>}
         {!loading && posts.length === 0 && (
-          <div className="text-center surface-pad py-12">
-            <p className="text-gray-300 text-lg mb-1">No challenges here yet.</p>
-            <p className="text-gray-400">Be the first – post a challenge and let other teams find you.</p>
-          </div>
+          <EmptyState image={IMG.empty.games} title="No challenges here yet" text="Be the first – post a challenge and let other teams find you." />
         )}
         {!loading && pagination.page < pagination.totalPages && (
           <div className="text-center mt-6">
