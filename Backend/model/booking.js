@@ -12,6 +12,17 @@ const bookingSchema = new mongoose.Schema({
     default: "upcoming",
   },
   totalAmount: { type: Number, required: true },
+
+  // Where the booking came from. "app" = a player booked online. The other three are made by the
+  // arena owner for calls / walk-ins / own use / closures, so the slot cannot be sold twice.
+  source: { type: String, enum: ["app", "phone", "own", "block"], default: "app", index: true },
+  customerName: { type: String, trim: true, maxlength: 60 }, // phone / walk-in customer
+  customerPhone: { type: String, trim: true, maxlength: 20 },
+  note: { type: String, trim: true, maxlength: 200 }, // e.g. "tournament", "floor repair"
+  holdGroup: { type: String, index: true }, // same id for every hour / week created together
+
+  cancelledBy: { type: String, enum: ["user", "owner", "admin", null], default: null },
+  cancelReason: { type: String, trim: true, maxlength: 200 },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
 });

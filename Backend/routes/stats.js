@@ -5,6 +5,7 @@ const Booking = require("../model/booking");
 const FeedPost = require("../model/FeedPost");
 const MatchPost = require("../model/MatchPost");
 const { nowInTz } = require("../utils/time");
+const { approvedOwnerIds } = require("../utils/visibility");
 
 const router = express.Router();
 
@@ -18,9 +19,9 @@ router.get("/api/stats", async (req, res, next) => {
     const now = nowInTz();
     const today = new Date(`${now.format("YYYY-MM-DD")}T00:00:00.000Z`);
     const [arenas, players, bookings, feedOpen, matchOpen] = await Promise.all([
-      Arena.countDocuments(),
+      approvedOwnerIds().then((ids) => Arena.countDocuments({ createdBy: { $in: ids } })),
       User.countDocuments({ role: "user" }),
-      Booking.countDocuments({ status: { $ne: "cancelled" } }),
+      Booking.countDocuments({ status: { $ne: "cancelled" }, source: { $in: ["app", null] } }),
       FeedPost.countDocuments({ status: "open", $or: [{ playAt: null }, { playAt: { $gte: new Date() } }] }),
       MatchPost.countDocuments({ status: "open", bookingDate: { $gte: today } }),
     ]);

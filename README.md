@@ -43,6 +43,43 @@ The look and the reasoning behind where each section sits are documented in [DES
 
 The illustration set (logo, sport icons, court art, empty states, 404) is described under *Images* in DESIGN.md.
 
+## Arena owners: identity verification
+
+Owners must prove who they are before their arenas appear to players.
+
+1. **Owner** signs up (role *Owner*) → is taken to *Verification* → uploads: ID type + number, ID photo front/back (no back for a passport), a document showing they run the arena (PAN/VAT, company registration, lease/ownership, municipality permit) and, optionally, a selfie with the ID. Files: JPG/PNG/WEBP/PDF up to 5 MB; the real file content is checked, not just the name.
+2. **Admin** opens *Admin panel → Owner verification* (a badge shows how many are waiting), checks the documents and **approves** or **rejects with a reason** (the owner reads it and can send again).
+3. Until approved the owner can only use *Verification* and *Profile*. Their arenas are **hidden from players, cannot be viewed or booked**, and the schedule tool is locked. If an admin later rejects/changes the status, it takes effect immediately.
+
+**Where the documents live:** in `Backend/private-uploads/` – *outside* the public `uploads/` folder, never served as static files, delivered only to a logged-in admin (`Cache-Control: no-store`). ID numbers are stored **encrypted** (AES-256-GCM). The folder is git-ignored.
+- **Back up** `Backend/private-uploads/` together with the database.
+- Set `DATA_ENCRYPTION_KEY` in `.env.docker` **before** the first real submission and never change or lose it (without it stored ID numbers cannot be read). If it is not set the app falls back to `JWT_SECRET` – so changing `JWT_SECRET` would also lock them.
+- Use **HTTPS** before collecting real documents.
+
+**Existing owners / development:** after upgrading, existing owner accounts count as *unverified* (their arenas disappear from the public list until approved). For accounts you already trust, or for testing:
+```bash
+docker compose exec backend node scripts/approveOwner.js owner@example.com   # one owner
+docker compose exec backend node scripts/approveOwner.js --all               # every existing owner
+```
+Real owners should go through the admin review instead.
+
+## Owner schedule: phone calls, walk-ins, own use and closures
+
+*Owner panel → Schedule* shows one day, hour by hour, for one arena.
+
+| What happened | What the owner does | Result |
+|---|---|---|
+| Someone phoned / walked in | **Phone booking** (name, phone, price) | Hour is reserved instantly; players cannot book it |
+| Owner (or team) wants to play | **Own use** | Reserved, no revenue counted |
+| Repair, event, holiday | **Block** one or more hours or a whole day | Players see "Unavailable" |
+| Regular weekly customer / weekly closure | **Repeat** every week for 2–12 weeks | One click creates them all; one click releases them all |
+| Customer cancels the call | **Release hour** / **Release whole booking** | Hour becomes bookable again |
+| Emergency: a player had already booked | Block → the app **lists the clashing players with their phone numbers** → owner calls them → **"Cancel their bookings and block anyway"** | Players see "Cancelled by the arena" + the reason in *My Bookings* |
+| Arena must cancel one player's booking | **Cancel booking** (reason required) | Same – the player is told why |
+
+Problems this prevents: **double booking** (a database rule makes it impossible even for two people clicking at the same second); **silent cancellations** (a reason is mandatory and players get a banner); **wrong statistics** (blocked hours are not counted as bookings or "games booked"); **privacy** (players never see why an hour is taken or who has it; an owner only manages *their own* arenas).
+Not included: automatic SMS/e-mail to players (there is no provider set up) – the app shows the player's phone number so the owner can call.
+
 ## Run with Docker
 ```bash
 cp .env.docker.example .env.docker      # then edit JWT_SECRET, CORS_ORIGIN, VITE_API_URL
@@ -62,7 +99,7 @@ Renames `cricksals → arenas`, `cricksalArena → arena`, `cricksal → arena`,
 cd Backend
 MONGODB_URI=mongodb://127.0.0.1:27017/sports_arena_test npm run test:smoke   # needs a running MongoDB
 ```
-74 end-to-end checks: auth, sports, booking rules, double-booking race, opponent flow, privacy, loser-pays, result reporting and the challenge feed.
+113 end-to-end checks: auth, sports, booking rules, double-booking race, opponent flow, privacy, loser-pays, result reporting, the challenge feed, owner verification and the slot manager.
 
 ## Main API
 `GET /api/sports` · `GET /api/arena?sport=futsal&location=&searchTerm=&priceFrom=&priceTo=` · `GET /api/available-slots?arena=&bookingDate=YYYY-MM-DD` · `POST /api/book/:arenaId` ·

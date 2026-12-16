@@ -16,6 +16,8 @@ const reviewRoutes = require("./routes/review.js");
 const matchRoutes = require("./routes/match.js");
 const feedRoutes = require("./routes/feed.js");
 const statsRoutes = require("./routes/stats.js");
+const verificationRoutes = require("./routes/verification.js");
+const ownerScheduleRoutes = require("./routes/ownerSchedule.js");
 const healthRoutes = require("./routes/health");
 const { startBookingStatusUpdater } = require("./controller/booking.js");
 
@@ -61,6 +63,8 @@ app.use(reviewRoutes);
 app.use(matchRoutes);
 app.use(feedRoutes);
 app.use(statsRoutes);
+app.use(verificationRoutes);
+app.use(ownerScheduleRoutes);
 app.use("/api", healthRoutes);
 
 app.use((req, res) => {

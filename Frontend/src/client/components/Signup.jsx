@@ -277,6 +277,11 @@ const Signup = () => {
                     </span>
                   </label>
                 </div>
+                {formData.role === "owner" && (
+                  <p className="mt-3 rounded-lg border border-amber-500/40 bg-amber-900/20 p-3 text-sm text-amber-100" data-testid="owner-note">
+                    Arena owners are verified. After signing up you will upload your ID and a document that shows you run the arena (for example a PAN/VAT certificate). Your arenas become visible to players once we approve it.
+                  </p>
+                )}
               </motion.div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

@@ -1,11 +1,15 @@
 
+import { useEffect, useState } from "react";
+import axios from "axios";
 import { Link } from "react-router-dom";
+import { API_BASE_URL } from "../../config/api";
 import {
   FaGauge,
   FaUserGroup,
   FaUsers,
   FaFutbol,
   FaStar,
+  FaIdCard,
   FaArrowRightFromBracket
 } from "react-icons/fa6";
 import { useDispatch } from "react-redux";
@@ -13,6 +17,13 @@ import { logout } from "../../features/user/userSlice";
 
 const AdminSidebar = () => {
   const dispatch = useDispatch();
+  const [pending, setPending] = useState(0); // owners waiting for a decision
+
+  useEffect(() => {
+    axios.get(`${API_BASE_URL}/api/admin/verifications`, { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } })
+      .then((r) => setPending(r.data.counts?.pending || 0))
+      .catch(() => {});
+  }, []);
 
   const handleLogout = () => {
     dispatch(logout());
@@ -54,6 +65,15 @@ const AdminSidebar = () => {
             >
               
               <FaFutbol className="text-blue-400" /> Bookings
+            </Link>
+          </li>
+          <li className="mb-3">
+            <Link
+              to="/admin/verification"
+              className="flex items-center gap-3 p-3 rounded-lg text-gray-300 hover:bg-gray-700 hover:text-white transition-all duration-300"
+            >
+              <FaIdCard className="text-amber-400" /> Owner verification
+              {pending > 0 && <span className="ml-auto rounded-full bg-amber-500 px-2 py-0.5 text-xs font-bold text-black" aria-label={`${pending} waiting`}>{pending}</span>}
             </Link>
           </li>
           <li className="mb-3">

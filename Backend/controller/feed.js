@@ -5,6 +5,7 @@ const FeedComment = require("../model/FeedComment");
 const FeedChallenge = require("../model/FeedChallenge");
 const { SPORTS, SPORT_KEYS } = require("../Constants/Sports");
 const { escapeRegex, clampInt, haversineKm } = require("../utils/helpers");
+const { isOwnerApproved } = require("../utils/visibility");
 
 const SKILLS = ["beginner", "intermediate", "advanced"];
 const MAX_OPEN_POSTS = 5;
@@ -170,7 +171,7 @@ const createFeedPost = async (req, res, next) => {
     if (b.arenaId) {
       if (!validId(b.arenaId)) return bad(res, "Arena not found.", 404);
       const arena = await Arena.findById(b.arenaId);
-      if (!arena) return bad(res, "Arena not found.", 404);
+      if (!arena || !(await isOwnerApproved(arena.createdBy))) return bad(res, "Arena not found.", 404);
       if (arena.sport !== sport) {
         return bad(res, `${arena.name} is a ${SPORTS[arena.sport]?.label || arena.sport} arena.`);
       }

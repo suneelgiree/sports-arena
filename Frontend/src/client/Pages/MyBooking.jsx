@@ -22,7 +22,7 @@ const niceDate = (d) => format(new Date(String(d).slice(0, 10) + "T00:00:00"), "
 const MyBooking = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [bookings, setBookings] = useState({ completed: [], current: [], upcoming: [] });
+  const [bookings, setBookings] = useState({ completed: [], current: [], upcoming: [], cancelled: [] });
   const [tab, setTab] = useState("upcoming");
   const [loading, setLoading] = useState(true);
   const [matchBooking, setMatchBooking] = useState(null);
@@ -61,7 +61,24 @@ const MyBooking = () => {
     }
   };
 
+  const cancelledCard = (b) => (
+    <article key={b._id} className="surface-pad flex flex-col gap-4 sm:flex-row" data-testid="cancelled-card">
+      <div className="h-24 w-full sm:w-36 shrink-0 overflow-hidden rounded-xl bg-slate-800 opacity-70">
+        <ArenaImage arena={b.arena} alt="" className="h-full w-full object-cover" />
+      </div>
+      <div className="flex-1 min-w-0">
+        <h3 className="text-lg font-semibold text-white">{b.arena?.name || "Arena no longer listed"}</h3>
+        <p className="mt-1 text-gray-300 line-through">{niceDate(b.bookingDate)} · {b.startTime} – {b.endTime}</p>
+        <p className={`mt-2 text-sm font-medium ${b.cancelledBy === "user" ? "text-gray-300" : "text-amber-300"}`}>
+          {b.cancelledBy === "user" ? "You cancelled this booking." : `Cancelled by the arena${b.cancelReason ? `: “${b.cancelReason}”` : "."}`}
+        </p>
+        {b.arena?._id && <Link to={`/book/${b.arena._id}`} className="btn btn--outline btn--sm mt-3">Book another time</Link>}
+      </div>
+    </article>
+  );
+
   const card = (b) => {
+    if (tab === "cancelled") return cancelledCard(b);
     const mp = b.matchPost && b.matchPost.status !== "closed" ? b.matchPost : null;
     return (
       <article key={b._id} className="surface-pad flex flex-col gap-4 sm:flex-row" data-testid="booking-card">
@@ -100,6 +117,9 @@ const MyBooking = () => {
     );
   };
 
+  const tabs = [...TABS, ...((bookings.cancelled || []).length ? [{ key: "cancelled", label: "Cancelled" }] : [])];
+  const today = format(new Date(), "yyyy-MM-dd");
+  const arenaCancelled = (bookings.cancelled || []).filter((b) => b.cancelledBy === "owner" && String(b.bookingDate).slice(0, 10) >= today);
   const list = bookings[tab] || [];
   const empty = {
     upcoming: { title: "No upcoming games", text: "Book a court and it will show up here.", action: <Link to="/arenas" className="btn btn--primary">Find an arena</Link> },
@@ -113,8 +133,15 @@ const MyBooking = () => {
       <main className="page-inner max-w-4xl">
         <h1 className="page-title text-center">My bookings</h1>
 
+        {arenaCancelled.length > 0 && (
+          <div className="mt-6 rounded-xl border border-amber-500/50 bg-amber-900/20 p-4 text-amber-100" role="alert" data-testid="arena-cancel-banner">
+            <p className="font-semibold">{arenaCancelled.length === 1 ? "An arena cancelled one of your upcoming bookings." : `Arenas cancelled ${arenaCancelled.length} of your upcoming bookings.`}</p>
+            <button onClick={() => setTab("cancelled")} className="btn btn--outline btn--sm mt-2">See why</button>
+          </div>
+        )}
+
         <div className="mt-6 mb-8 flex flex-wrap justify-center gap-2" role="tablist">
-          {TABS.map((t) => (
+          {tabs.map((t) => (
             <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)} className={`tab ${tab === t.key ? "tab--on" : "tab--off"}`}>
               {t.label} <span className="ml-2 opacity-80">({bookings[t.key]?.length || 0})</span>
             </button>

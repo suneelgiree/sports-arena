@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { API_BASE_URL } from "../../config/api";
 import axios from 'axios';
+import { whoBooked, isRealBooking } from '../whoBooked';
 import { FaFutbol, FaStar, FaCalendarCheck } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -59,7 +60,8 @@ const OwnerDashboard = () => {
       </div>
     );
 
-  const { bookings, reviews, arenas } = dashboardData;
+  const { reviews, arenas } = dashboardData;
+  const bookings = dashboardData.bookings.filter(isRealBooking); // blocked hours are not bookings
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-black to-blue-900 p-6">
@@ -120,7 +122,7 @@ const OwnerDashboard = () => {
                 <tbody>
                   {bookings.slice(0, 5).map((booking) => (
                     <tr key={booking._id} className="border-b border-blue-900/40 text-white">
-                      <td className="px-4 py-2">{booking.user?.FirstName || 'N/A'} {booking.user?.LastName || ''}</td>
+                      <td className="px-4 py-2">{whoBooked(booking).name}</td>
                       <td className="px-4 py-2">{booking.arena?.name || 'N/A'}</td>
                       <td className="px-4 py-2">{booking.bookingDate ? new Date(booking.bookingDate).toLocaleDateString() : 'N/A'}</td>
                       <td className="px-4 py-2">{booking.startTime || 'N/A'} - {booking.endTime || 'N/A'}</td>

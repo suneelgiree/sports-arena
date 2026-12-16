@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
+import { whoBooked } from '../whoBooked';
 import { API_BASE_URL } from "../../config/api";
 
 
@@ -165,7 +166,7 @@ const AllBooking = () => {
                   <tr key={booking._id} className="hover:bg-blue-900/20">
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-white">{booking._id}</td>
                     <td className="px-6 py-4 text-sm">{booking.arena?.name || 'N/A'}</td>
-                    <td className="px-6 py-4 text-sm">{booking.user ? `${booking.user.FirstName} ${booking.user.LastName}` : 'N/A'}</td>
+                    <td className="px-6 py-4 text-sm">{(() => { const w = whoBooked(booking); return (<><span>{w.name}</span><span className="ml-2 rounded-full bg-slate-700 px-2 py-0.5 text-[10px] text-gray-200">{w.tag}</span>{w.detail && <span className="block text-xs text-gray-400">{w.detail}</span>}</>); })()}</td>
                     <td className="px-6 py-4 text-sm">{booking.bookingDate ? new Date(booking.bookingDate).toLocaleDateString() : 'N/A'}</td>
                     <td className="px-6 py-4 text-sm">{booking.startTime || 'N/A'}</td>
                     <td className="px-6 py-4 text-sm">{booking.endTime || 'N/A'}</td>

@@ -1,5 +1,6 @@
 var jwt = require("jsonwebtoken");
 const { OWNER, USER, ADMIN } = require("../Constants/User");
+const User = require("../model/User");
 
 const checkAuthorization = (req, res, next) => {
     let token = req.headers.authorization?.replace("Bearer ", "");
@@ -58,8 +59,25 @@ const isAdmin = (req, res, next) => {
   }
 };
   
+// Owners must have their identity documents approved before they can list arenas or manage slots.
+// The status is read from the database every time, so an admin decision takes effect immediately.
+const requireVerifiedOwner = async (req, res, next) => {
+  try {
+    const u = await User.findById(req.user._id).select("role ownerStatus");
+    if (!u || u.role !== OWNER) return res.status(403).send({ msg: "Access denied, only for owner" });
+    if (u.ownerStatus !== "approved") {
+      const message = "Please complete identity verification before you can do this.";
+      return res.status(403).send({ code: "OWNER_NOT_VERIFIED", msg: message, message, ownerStatus: u.ownerStatus || "unverified" });
+    }
+    next();
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   checkAuthorization,
+  requireVerifiedOwner,
   isOwner,
   isUser,
   isAdmin

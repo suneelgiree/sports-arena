@@ -8,7 +8,8 @@
     "dev": "nodemon server.js",
     "test:smoke": "node tests/smoke.js",
     "migrate": "node migrate-to-arenas.js",
-    "create-admin": "node createAdmin.js"
+    "create-admin": "node createAdmin.js",
+    "approve-owner": "node scripts/approveOwner.js"
   },
   "dependencies": {
     "bcrypt": "^5.1.1",

@@ -6,6 +6,7 @@ const { SPORTS, SPORT_KEYS } = require("../Constants/Sports");
 const { escapeRegex } = require("../utils/helpers");
 const { saveImage } = require("../utils/upload");
 const { nowInTz } = require("../utils/time");
+const { approvedOwnerIds, isOwnerApproved } = require("../utils/visibility");
 
 const MIN_IMAGES = 2;
 
@@ -45,6 +46,7 @@ const getArenas = async (req, res, next) => {
       and.push({ sport });
     }
 
+    and.push({ createdBy: { $in: await approvedOwnerIds() } }); // arenas of unverified owners stay hidden
     const arenas = await Arena.find({ $and: and })
       .populate("createdBy", "FirstName LastName")
       .sort({ pricePerHour: sortByPrice === "desc" ? -1 : 1 })
@@ -67,7 +69,9 @@ const getSingleArena = async (req, res, next) => {
     const arena = await Arena.findById(req.params.id)
       .populate("createdBy", "FirstName LastName Email phoneNumber")
       .lean();
-    if (!arena) return res.status(404).json({ message: "Arena not found" });
+    if (!arena || !(await isOwnerApproved(arena.createdBy?._id || arena.createdBy))) {
+      return res.status(404).json({ message: "Arena not found" });
+    }
 
     const ratings = await ratingsFor([arena._id]);
     withRating(arena, ratings);

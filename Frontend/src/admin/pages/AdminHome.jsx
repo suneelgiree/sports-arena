@@ -7,6 +7,7 @@ import ManageArena from './ManageArena';
 import Reviews from './Reviews';
 import Bookings from './Bookings';
 import AllUsersForAdmin from './AllUser';
+import VerifyOwners from './VerifyOwners';
 
 const AdminHome = () => {
   return (
@@ -23,6 +24,7 @@ const AdminHome = () => {
                     <Route path="/users" element={<AllUsersForAdmin/>} />
                     <Route path="/bookings" element={<Bookings />} />
                     <Route path="/reviews" element={<Reviews />} />
+                    <Route path="/verification" element={<VerifyOwners />} />
                 </Routes>
             </div>
         </div>

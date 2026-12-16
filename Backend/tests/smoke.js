@@ -14,6 +14,9 @@ const Booking = require("../model/booking");
 const Review = require("../model/review");
 const MatchRequest = require("../model/MatchRequest");
 const MatchPost = require("../model/MatchPost");
+const User = require("../model/User");
+const OwnerVerification = require("../model/OwnerVerification");
+const bcrypt = require("bcrypt");
 const FeedPost = require("../model/FeedPost");
 const FeedChallenge = require("../model/FeedChallenge");
 const FeedComment = require("../model/FeedComment");
@@ -74,8 +77,69 @@ const arenaForm = (name, sport, price) => {
   const carl = await signup("Carlos", "carl@t.com", "user", "9800000004");
   ok("signup/login for owner + 3 users");
 
+  console.log("Owner verification");
+  await User.create({ FirstName: "Admin", LastName: "Root", Email: "admin@t.com", password: await bcrypt.hash("password123", 4), role: "admin", phoneNumber: "9811111111", address: "HQ" });
+  const adminTok = (await api("POST", "/api/login", { json: { Email: "admin@t.com", password: "password123" } })).data.token;
+  const docForm = (over = {}) => {
+    const f = new FormData();
+    const fields = { legalName: "Olivia Owner", businessName: "Olivia Sports", idType: "citizenship", idNumber: "12-34-567890", proofType: "pan_vat", ...over.fields };
+    Object.entries(fields).forEach(([k, v]) => v !== undefined && f.append(k, v));
+    const png = (n) => new Blob([PNG], { type: "image/png" }), pdf = new Blob(["%PDF-1.4 test document"], { type: "application/pdf" });
+    const files = { idFront: png(), idBack: png(), proofFile: pdf, ...over.files };
+    Object.entries(files).forEach(([k, v]) => v && f.append(k, v, k + (k === "proofFile" ? ".pdf" : ".png")));
+    return f;
+  };
+  let r = await api("GET", "/api/owner/verification", { token: owner }); assert.strictEqual(r.data.ownerStatus, "unverified"); ok("new owner starts as 'unverified'");
+  r = await api("POST", "/api/owner/arena", { token: owner, form: arenaForm("Too Early", "futsal", 100) });
+  assert.strictEqual(r.status, 403); assert.strictEqual(r.data.code, "OWNER_NOT_VERIFIED"); ok("unverified owner cannot create an arena");
+  r = await api("GET", `/api/owner/schedule?arena=${new mongoose.Types.ObjectId()}&date=2030-01-01`, { token: owner }); assert.strictEqual(r.data.code, "OWNER_NOT_VERIFIED"); ok("...nor use the slot manager");
+  r = await api("POST", "/api/owner/verification", { token: alice, form: docForm() }); assert.strictEqual(r.status, 403); ok("players cannot submit owner documents");
+  r = await api("POST", "/api/owner/verification", { token: owner, form: docForm({ files: { idFront: null } }) }); assert.strictEqual(r.status, 400); ok("missing document rejected");
+  r = await api("POST", "/api/owner/verification", { token: owner, form: docForm({ files: { idFront: new Blob(["MZ not an image at all"], { type: "image/png" }) } }) }); assert.strictEqual(r.status, 400); ok("a disguised non-image file is rejected (real file content is checked)");
+  r = await api("POST", "/api/owner/verification", { token: owner, form: docForm({ fields: { idType: "library_card" } }) }); assert.strictEqual(r.status, 400);
+  r = await api("POST", "/api/owner/verification", { token: owner, form: docForm({ fields: { idNumber: "x" } }) }); assert.strictEqual(r.status, 400); ok("invalid ID type / number rejected");
+  r = await api("POST", "/api/owner/verification", { token: owner, form: docForm() });
+  assert.strictEqual(r.status, 201, JSON.stringify(r.data)); assert.strictEqual(r.data.ownerStatus, "pending");
+  assert.strictEqual(r.data.verification.idMasked, "••••890"); assert.ok(!JSON.stringify(r.data).includes("12-34-567890")); ok("valid documents accepted -> pending; ID number is masked");
+  r = await api("POST", "/api/owner/verification", { token: owner, form: docForm() }); assert.strictEqual(r.status, 409); ok("cannot re-submit while under review");
+  const rec = await OwnerVerification.findOne({ legalName: "Olivia Owner" }).lean();
+  assert.ok(!rec.idNumberEnc.includes("567890") && rec.idNumberEnc.split(".").length === 3); ok("ID number is encrypted in the database");
+  r = await api("GET", "/private-uploads/verification/" + rec.idFront); assert.strictEqual(r.status, 404);
+  r = await api("GET", "/" + rec.idFront); assert.strictEqual(r.status, 404); ok("document files are NOT reachable from the public web");
+  r = await api("GET", "/api/admin/verifications"); assert.ok([401, 403].includes(r.status));
+  r = await api("GET", "/api/admin/verifications", { token: owner }); assert.strictEqual(r.status, 403);
+  r = await api("GET", "/api/admin/verifications", { token: alice }); assert.strictEqual(r.status, 403); ok("only admins can open the review queue");
+  r = await api("GET", "/api/admin/verifications", { token: adminTok }); assert.strictEqual(r.data.verifications.length, 1); const vId = r.data.verifications[0]._id;
+  assert.strictEqual(r.data.verifications[0].owner.email, "owner@t.com");
+  r = await api("GET", `/api/admin/verifications/${vId}`, { token: adminTok }); assert.strictEqual(r.data.idNumber, "12-34-567890"); assert.deepStrictEqual(r.data.files.sort(), ["idBack", "idFront", "proofFile"]); ok("admin sees the full details and the decrypted ID number");
+  const raw = await fetch(`${BASE}/api/admin/verifications/${vId}/file/idFront`, { headers: { Authorization: "Bearer " + adminTok } });
+  assert.strictEqual(raw.status, 200); assert.strictEqual(raw.headers.get("content-type"), "image/png"); assert.strictEqual(raw.headers.get("cache-control"), "no-store");
+  const rawNo = await fetch(`${BASE}/api/admin/verifications/${vId}/file/idFront`); assert.ok([401, 403].includes(rawNo.status));
+  const rawOwner = await fetch(`${BASE}/api/admin/verifications/${vId}/file/idFront`, { headers: { Authorization: "Bearer " + owner } }); assert.strictEqual(rawOwner.status, 403); ok("documents are served only to admins (no-store)");
+  r = await api("PATCH", `/api/admin/verifications/${vId}`, { token: adminTok, json: { action: "reject" } }); assert.strictEqual(r.status, 400); ok("rejecting needs a reason");
+  r = await api("PATCH", `/api/admin/verifications/${vId}`, { token: adminTok, json: { action: "reject", reason: "The ID photo is blurry" } }); assert.strictEqual(r.status, 200);
+  r = await api("GET", "/api/owner/verification", { token: owner }); assert.strictEqual(r.data.ownerStatus, "rejected"); assert.strictEqual(r.data.verification.rejectionReason, "The ID photo is blurry"); ok("rejected: the owner sees the reason");
+  r = await api("POST", "/api/owner/arena", { token: owner, form: arenaForm("Still No", "futsal", 100) }); assert.strictEqual(r.status, 403);
+  r = await api("POST", "/api/owner/verification", { token: owner, form: docForm() }); assert.strictEqual(r.status, 201);
+  assert.strictEqual((await OwnerVerification.findById(vId)).attempts, 2); ok("after a rejection the owner can submit again (attempt 2)");
+  r = await api("PATCH", `/api/admin/verifications/${vId}`, { token: adminTok, json: { action: "approve" } }); assert.strictEqual(r.status, 200);
+  r = await api("PATCH", `/api/admin/verifications/${vId}`, { token: adminTok, json: { action: "approve" } }); assert.strictEqual(r.status, 409); ok("admin approves; a decision cannot be made twice");
+  r = await api("GET", "/api/owner/verification", { token: owner }); assert.strictEqual(r.data.ownerStatus, "approved");
+
+  // nobody can promote themselves
+  const sneaky = await api("POST", "/api/signup", { json: { FirstName: "Sneaky", LastName: "Owner", Email: "sneaky@t.com", password: "password123", phoneNumber: "9800000077", role: "owner", ownerStatus: "approved" } });
+  const sneakyUser = await User.findOne({ Email: "sneaky@t.com" });
+  assert.ok(!sneakyUser || sneakyUser.ownerStatus !== "approved"); ok("signup cannot create an already-approved owner");
+  r = await api("POST", "/api/become-owner", { token: owner }); assert.strictEqual(r.status, 409);
+  assert.strictEqual((await User.findOne({ Email: "owner@t.com" })).ownerStatus, "approved"); ok("an approved owner is NOT reset by calling become-owner");
+  r = await api("POST", "/api/become-owner", { token: adminTok }); assert.strictEqual(r.status, 409);
+  assert.strictEqual((await User.findOne({ Email: "admin@t.com" })).role, "admin"); ok("an admin cannot be turned into an owner");
+  r = await api("PUT", "/api/update/profile", { token: alice, json: { FirstName: "Alice", LastName: "Tester", role: "admin", ownerStatus: "approved" } });
+  assert.notStrictEqual(r.status, 404, "profile route must exist"); // the request really reached the update handler
+  const aliceDb = await User.findOne({ Email: "alice@t.com" }); assert.strictEqual(aliceDb.role, "user"); assert.notStrictEqual(aliceDb.ownerStatus, "approved"); ok("profile editing cannot change role or verification status");
+
   console.log("Sports & arenas");
-  let r = await api("GET", "/api/sports");
+  r = await api("GET", "/api/sports");
   assert.deepStrictEqual(r.data.sports.map((s) => s.key), ["cricksal", "futsal"]); ok("GET /api/sports lists cricksal + futsal");
   r = await api("POST", "/api/owner/arena", { token: owner, form: arenaForm("Pokhara Futsal Hub", "futsal", 1500) });
   assert.strictEqual(r.status, 201, JSON.stringify(r.data)); const futsal = r.data;
@@ -87,6 +151,12 @@ const arenaForm = (name, sport, price) => {
   r = await api("GET", "/api/arena?sport=futsal"); assert.strictEqual(r.data.total, 1); assert.strictEqual(r.data.arenas[0].name, "Pokhara Futsal Hub");
   r = await api("GET", "/api/arena"); assert.strictEqual(r.data.total, 2); ok("filter by sport works");
   r = await api("GET", "/api/arena?searchTerm=" + encodeURIComponent("(((")); assert.strictEqual(r.status, 200); ok("regex characters in search do not crash");
+  await User.updateOne({ Email: "owner@t.com" }, { ownerStatus: "pending" });
+  r = await api("GET", "/api/arena"); assert.strictEqual(r.data.total, 0);
+  r = await api("GET", `/api/arena/${futsal._id}`); assert.strictEqual(r.status, 404);
+  r = await api("GET", `/api/available-slots?arena=${futsal._id}&bookingDate=2030-01-01`); assert.strictEqual(r.status, 404);
+  await User.updateOne({ Email: "owner@t.com" }, { ownerStatus: "approved" });
+  r = await api("GET", "/api/arena"); assert.strictEqual(r.data.total, 2); ok("arenas of an owner who is not (or no longer) approved are hidden from the public");
   const bad = new FormData(); bad.append("name","x"); bad.append("pricePerHour","1");
   bad.append("images", new Blob(["<?php"], { type: "text/plain" }), "x.php"); bad.append("images", new Blob(["<?php"], { type: "text/plain" }), "y.php");
   r = await api("POST", "/api/owner/arena", { token: owner, form: bad }); assert.strictEqual(r.status, 400); ok("non-image upload rejected");
@@ -248,9 +318,74 @@ const arenaForm = (name, sport, price) => {
   assert.strictEqual(await FeedComment.countDocuments({ post: fp._id }), 0); assert.strictEqual(await FeedChallenge.countDocuments({ post: fp._id }), 0);
   r = await api("POST", `/api/feed/${fp._id}/comments`, { token: bob, json: { text: "hi" } }); assert.strictEqual(r.status, 404); ok("feed: deleting a post also removes its comments and challenges");
 
+  console.log("Owner slot manager (phone bookings, own use, blocks)");
+  const hold = (token, body) => api("POST", "/api/owner/holds", { token, json: { arenaId: futsal._id, date: day, ...body } });
+  const sched = (token = owner) => api("GET", `/api/owner/schedule?arena=${futsal._id}&date=${day}`, { token });
+  const slotOf = (r, t) => r.data.slots.find((x) => x.startTime === t);
+
+  r = await sched(); assert.strictEqual(r.status, 200); assert.strictEqual(r.data.slots.length, 16);
+  assert.strictEqual(slotOf(r, "10:00").state, "free");
+  assert.strictEqual(slotOf(r, "15:00").state, "app"); assert.strictEqual(slotOf(r, "15:00").booking.playerName, "Bobby Tester"); assert.strictEqual(slotOf(r, "15:00").booking.playerPhone, "9800000003");
+  ok("schedule: free hours, and for a player booking the owner sees WHO to call");
+
+  r = await hold(owner, { type: "phone", startTime: "10:00", endTime: "12:00", customerName: "Ram (phone call)", customerPhone: "9841000000" });
+  assert.strictEqual(r.status, 201, JSON.stringify(r.data)); assert.strictEqual(r.data.created, 2);
+  r = await sched(); assert.strictEqual(slotOf(r, "10:00").state, "phone"); assert.strictEqual(slotOf(r, "11:00").booking.customerName, "Ram (phone call)"); assert.strictEqual(slotOf(r, "11:00").booking.amount, 1500);
+  ok("phone booking: two hours reserved, priced from the arena rate");
+  r = await book(alice, futsal, "10:00", "11:00"); assert.strictEqual(r.status, 409);
+  r = await api("GET", `/api/available-slots?arena=${futsal._id}&bookingDate=${day}`);
+  assert.strictEqual(r.data.slots.find((x) => x.startTime === "10:00").status, "booked");
+  assert.ok(!JSON.stringify(r.data).includes("Ram")); ok("players can no longer book it, and never see the customer's details");
+  r = await hold(owner, { type: "phone", startTime: "11:00", endTime: "12:00", customerName: "Sita" }); assert.strictEqual(r.status, 409); assert.strictEqual(r.data.skipped[0].reason, "already_held"); ok("two phone bookings cannot take the same hour");
+
+  r = await hold(owner, { type: "block", startTime: "14:00", endTime: "16:00", note: "Floor repair" });
+  assert.strictEqual(r.status, 201); assert.strictEqual(r.data.created, 1); assert.strictEqual(r.data.skipped.length, 1);
+  assert.strictEqual(r.data.skipped[0].reason, "player_booking"); assert.strictEqual(r.data.skipped[0].booking.playerName, "Bobby Tester"); assert.strictEqual(r.data.skipped[0].booking.playerPhone, "9800000003");
+  assert.strictEqual((await Booking.findById(bobBooking._id)).status, "upcoming"); ok("blocking over a player booking: free hours blocked, the clash is REPORTED (with the player's phone), nothing is cancelled silently");
+  r = await hold(owner, { type: "block", startTime: "15:00", endTime: "16:00", note: "Floor repair", cancelConflicts: true });
+  assert.strictEqual(r.status, 201); assert.strictEqual(r.data.cancelled.length, 1);
+  const cb = await Booking.findById(bobBooking._id); assert.strictEqual(cb.status, "cancelled"); assert.strictEqual(cb.cancelledBy, "owner"); assert.strictEqual(cb.cancelReason, "Floor repair");
+  r = await api("GET", "/api/booking", { token: bob }); assert.strictEqual(r.data.cancelled[0].cancelReason, "Floor repair"); assert.strictEqual(r.data.cancelled[0].cancelledBy, "owner");
+  ok("only after the owner confirms, the player's booking is cancelled WITH a reason the player can see");
+  r = await api("GET", `/api/available-slots?arena=${futsal._id}&bookingDate=${day}`);
+  assert.strictEqual(r.data.slots.find((x) => x.startTime === "14:00").reason, "blocked"); assert.strictEqual(r.data.slots.find((x) => x.startTime === "10:00").reason, "booked"); ok("blocked hours show as unavailable to players");
+
+  r = await hold(owner, { type: "own", startTime: "18:00", endTime: "19:00" });
+  assert.strictEqual(r.status, 201); r = await sched(); assert.strictEqual(slotOf(r, "18:00").state, "own"); assert.strictEqual(slotOf(r, "18:00").booking.amount, 0); assert.strictEqual(slotOf(r, "18:00").booking.customerName, "Owner (own use)");
+  const ownId = slotOf(r, "18:00").booking._id; ok("own use: reserved for the owner, no revenue");
+  r = await hold(owner, { type: "phone", startTime: "20:00", endTime: "21:00", customerName: "Weekly team", repeatWeeks: 3 });
+  assert.strictEqual(r.data.created, 3); const gid = r.data.holdGroup; assert.strictEqual(await Booking.countDocuments({ holdGroup: gid }), 3); ok("weekly repeat: three weeks reserved in one go");
+  const series = await Booking.findOne({ holdGroup: gid });
+  r = await api("DELETE", `/api/owner/holds/${series._id}?scope=series`, { token: owner }); assert.strictEqual(r.data.released, 3); ok("release a whole series with one click");
+  r = await api("DELETE", `/api/owner/holds/${ownId}`, { token: owner }); assert.strictEqual(r.data.released, 1);
+  r = await book(alice, futsal, "18:00", "19:00"); assert.strictEqual(r.status, 201); const aliceHeld = r.data.booking; ok("a released hour can be booked by a player again");
+
+  r = await api("PATCH", `/api/owner/bookings/${aliceHeld._id}/cancel`, { token: owner, json: {} }); assert.strictEqual(r.status, 400);
+  r = await api("PATCH", `/api/owner/bookings/${aliceHeld._id}/cancel`, { token: owner, json: { reason: "Power cut, sorry" } });
+  assert.strictEqual(r.status, 200); assert.strictEqual(r.data.playerPhone, "9800000002");
+  r = await api("GET", "/api/booking", { token: alice }); assert.ok(r.data.cancelled.some((x) => x.cancelReason === "Power cut, sorry")); ok("owner cancels a player's booking: a reason is required, the player sees it");
+  r = await api("DELETE", `/api/owner/holds/${aliceHeld._id}`, { token: owner }); assert.strictEqual(r.status, 404); ok("the 'release hold' tool cannot cancel a player's booking by accident");
+
+  r = await hold(owner, { type: "phone", startTime: "10:30", endTime: "11:30", customerName: "X" }); assert.strictEqual(r.status, 400);
+  r = await hold(owner, { type: "phone", startTime: "04:00", endTime: "05:00", customerName: "X" }); assert.strictEqual(r.status, 400);
+  r = await hold(owner, { type: "phone", startTime: "10:00", endTime: "11:00" }); assert.strictEqual(r.status, 400);
+  r = await hold(owner, { type: "gift", startTime: "10:00", endTime: "11:00" }); assert.strictEqual(r.status, 400);
+  r = await api("POST", "/api/owner/holds", { token: owner, json: { arenaId: futsal._id, date: new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10), type: "block", startTime: "10:00", endTime: "11:00" } }); assert.strictEqual(r.status, 409); ok("bad input is rejected: half hours, outside opening hours, missing name, unknown type, past dates");
+  r = await hold(alice, { type: "block", startTime: "16:00", endTime: "17:00" }); assert.strictEqual(r.status, 403); ok("players cannot use the owner tools");
+
+  // a second owner: unverified first, then approved but not the owner of this arena
+  const owner2 = await signup("Other", "owner2@t.com", "owner", "9800000009");
+  r = await api("GET", `/api/owner/schedule?arena=${futsal._id}&date=${day}`, { token: owner2 }); assert.strictEqual(r.data.code, "OWNER_NOT_VERIFIED");
+  await User.updateOne({ Email: "owner2@t.com" }, { ownerStatus: "approved" });
+  r = await api("GET", `/api/owner/schedule?arena=${futsal._id}&date=${day}`, { token: owner2 }); assert.strictEqual(r.status, 404);
+  r = await api("POST", "/api/owner/holds", { token: owner2, json: { arenaId: futsal._id, date: day, type: "block", startTime: "16:00", endTime: "17:00" } }); assert.strictEqual(r.status, 404);
+  const anyHold = await Booking.findOne({ arena: futsal._id, source: "phone", status: "upcoming" });
+  r = await api("DELETE", `/api/owner/holds/${anyHold._id}`, { token: owner2 }); assert.strictEqual(r.status, 404); ok("an owner can only manage their OWN arenas (and only once verified)");
+
   console.log("Public stats");
   r = await api("GET", "/api/stats");
-  assert.strictEqual(r.status, 200); assert.ok(r.data.arenas >= 1 && r.data.players >= 3 && r.data.bookings >= 1);
+  assert.strictEqual(r.status, 200); assert.ok(r.data.arenas >= 1 && r.data.players >= 3);
+  assert.strictEqual(r.data.bookings, await Booking.countDocuments({ status: { $ne: "cancelled" }, source: { $in: ["app", null] } })); // holds are not "games booked"
   assert.deepStrictEqual(Object.keys(r.data).sort(), ["arenas", "bookings", "openChallenges", "players"]); ok("stats: real aggregate counts only (no personal data)");
 
   console.log("Misc");

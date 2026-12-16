@@ -44,6 +44,12 @@ const UserSchema = new Schema({
     enum: [ADMIN, USER, OWNER],
     default: "user",
   },
+  // Only meaningful for owners. Anything other than "approved" means: not verified yet.
+  ownerStatus: {
+    type: String,
+    enum: ["unverified", "pending", "approved", "rejected", null],
+    default: null,
+  },
   createdAt: {
     type: Date,
     default: Date.now,

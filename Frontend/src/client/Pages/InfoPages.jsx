@@ -78,7 +78,8 @@ export const Privacy = () => (
     <Section title="Who can see what">
       <List
         items={[
-          "Arena owners can see the name and email of players who booked their arena.",
+          "Arena owners can see the name, phone number and email of players who booked their arena, so they can reach you about your game.",
+          "Arena owners must prove who they are. They upload an ID document and a document showing they run the arena; these are kept in private storage, shown only to our review team, and used only to verify the owner. The ID number is stored encrypted.",
           "An arena page shows the owner's contact details so players can reach them.",
           "When you post a match, other players see your first name, last initial and team name – not your phone or email.",
           "Your phone number and email are shared with the other team only after the host accepts a challenge.",

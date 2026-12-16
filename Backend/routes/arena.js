@@ -8,7 +8,7 @@ const {
   deleteArena,
   getOwnerArenas,
 } = require("../controller/arena");
-const { checkAuthorization, isOwner, isAdmin } = require("../middleware/auth");
+const { checkAuthorization, isOwner, isAdmin, requireVerifiedOwner } = require("../middleware/auth");
 const { getAllArenasForAdmin, deleteArenaByAdmin } = require("../controller/adminManage");
 
 const router = express.Router();
@@ -21,8 +21,8 @@ router.get("/api/arena/:id", getSingleArena);
 
 // Owner
 router.get("/api/arenas/owner", checkAuthorization, isOwner, getOwnerArenas);
-router.post("/api/owner/arena", checkAuthorization, isOwner, storeArena);
-router.put("/api/owner/arena/:id", checkAuthorization, isOwner, updateArena);
+router.post("/api/owner/arena", checkAuthorization, isOwner, requireVerifiedOwner, storeArena);
+router.put("/api/owner/arena/:id", checkAuthorization, isOwner, requireVerifiedOwner, updateArena);
 router.delete("/api/owner/arena/:id", checkAuthorization, isOwner, deleteArena);
 
 // Admin

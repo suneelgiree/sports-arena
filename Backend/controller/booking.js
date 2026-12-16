@@ -3,6 +3,7 @@ const User = require("../model/User");
 const Arena = require("../model/Arena");
 const MatchPost = require("../model/MatchPost");
 const { closePostForBooking, expireStartedPosts } = require("../services/matchService");
+const { isOwnerApproved } = require("../utils/visibility");
 const { escapeRegex, clampInt } = require("../utils/helpers");
 const {
   normalizeTime,
@@ -49,7 +50,7 @@ const makeBooking = async (req, res, next) => {
     }
 
     const arena = await Arena.findById(arenaId);
-    if (!arena) return res.status(404).json({ message: "Arena not found" });
+    if (!arena || !(await isOwnerApproved(arena.createdBy))) return res.status(404).json({ message: "Arena not found" });
 
     const startMin = toMinutes(start);
     const endMin = toMinutes(end);
@@ -110,7 +111,18 @@ const getBookings = async (req, res, next) => {
     const postByBooking = new Map(posts.map((p) => [String(p.booking), p]));
 
     const now = nowInTz();
-    const result = { completed: [], current: [], upcoming: [] };
+    const result = { completed: [], current: [], upcoming: [], cancelled: [] };
+    // recent cancellations, so a player always finds out when the arena cancelled their booking
+    result.cancelled = await Booking.find({
+      user: req.user._id,
+      status: "cancelled",
+      source: { $in: ["app", null] },
+      updatedAt: { $gte: new Date(Date.now() - 60 * 86400000) },
+    })
+      .populate("arena", "name location images sport")
+      .sort({ updatedAt: -1 })
+      .limit(20)
+      .lean();
     for (const booking of bookings) {
       const state = timeState(booking, now);
       booking.matchPost = postByBooking.get(String(booking._id)) || null;
@@ -130,14 +142,14 @@ const getAvailableSlots = async (req, res, next) => {
       return res.status(400).json({ message: "Arena and booking date (YYYY-MM-DD) are required" });
     }
 
-    const arena = await Arena.findById(arenaId).select("openingHour closingHour pricePerHour");
-    if (!arena) return res.status(404).json({ message: "Arena not found" });
+    const arena = await Arena.findById(arenaId).select("openingHour closingHour pricePerHour createdBy");
+    if (!arena || !(await isOwnerApproved(arena.createdBy))) return res.status(404).json({ message: "Arena not found" });
 
     const booked = await Booking.find({
       arena: arena._id,
       bookingDate: date,
       status: { $ne: "cancelled" },
-    }).select("startTime endTime");
+    }).select("startTime endTime source");
 
     const now = nowInTz();
     const slots = [];
@@ -145,17 +157,19 @@ const getAvailableSlots = async (req, res, next) => {
       const startTime = `${pad(hour)}:00`;
       const endTime = `${pad(hour + 1)}:00`;
       const isPast = slotMoment(date, startTime).isSameOrBefore(now);
-      const isBooked = booked.some((b) => {
+      const hit = booked.find((b) => {
         const s = normalizeTime(b.startTime);
         const e = normalizeTime(b.endTime);
         return s && e && overlaps(startTime, endTime, s, e);
       });
+      const isBooked = !!hit;
       slots.push({
         startTime,
         endTime,
         price: arena.pricePerHour,
         status: isBooked || isPast ? "booked" : "available",
-        reason: isBooked ? "booked" : isPast ? "past" : null,
+        // players never learn WHY an owner-held hour is taken, only that it is not available
+        reason: isBooked ? (hit.source === "block" ? "blocked" : "booked") : isPast ? "past" : null,
       });
     }
 
@@ -196,7 +210,7 @@ const listBookings = async (req, res, baseQuery, arenaSelect, allowedSort) => {
 
   const bookings = await Booking.find(query)
     .populate({ path: "arena", select: arenaSelect })
-    .populate("user", "FirstName LastName Email")
+    .populate("user", "FirstName LastName Email phoneNumber")
     .sort(sort)
     .skip((page - 1) * limit)
     .limit(limit);
@@ -261,6 +275,7 @@ const cancelBooking = async (req, res, next) => {
     }
 
     booking.status = "cancelled";
+    booking.cancelledBy = req.user.role === "admin" ? "admin" : "user";
     booking.updatedAt = new Date();
     await booking.save();
     await closePostForBooking(booking._id);

@@ -52,6 +52,7 @@ const signup = async (req, res, next) => {
     let user = await User.create({
       ...userData,
       role,
+      ownerStatus: role === "owner" ? "unverified" : null,
       password: hashedPassword,
     });
 
@@ -117,14 +118,15 @@ const becomeOwner = async (req, res, next) => {
     }
 
     const userId = req.user._id;
-    const updatedUser = await User.findByIdAndUpdate(
-      userId,
-      { role: "owner" },
+    // Only a PLAYER account can switch to owner. Owners (even approved ones) and admins must not be touched.
+    const updatedUser = await User.findOneAndUpdate(
+      { _id: userId, role: "user" },
+      { role: "owner", ownerStatus: "unverified" },
       { new: true, runValidators: true }
     );
 
     if (!updatedUser) {
-      return res.status(404).json({ success: false, message: "User not found." });
+      return res.status(409).json({ success: false, message: "Only player accounts can become an owner." });
     }
 
     // Generate a new token with updated user role

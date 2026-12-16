@@ -211,7 +211,7 @@ const BookArena = () => {
                                 }`}
                               >
                                 <span className={`block font-semibold ${ok ? "" : "line-through"}`}>{s.startTime} – {s.endTime}</span>
-                                <span className="block text-xs">{ok ? (on ? "Selected" : `Rs ${s.price}`) : s.reason === "past" ? "Time passed" : "Booked"}</span>
+                                <span className="block text-xs">{ok ? (on ? "Selected" : `Rs ${s.price}`) : s.reason === "past" ? "Time passed" : s.reason === "blocked" ? "Unavailable" : "Booked"}</span>
                               </button>
                             );
                           })}

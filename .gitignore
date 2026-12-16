@@ -39,3 +39,6 @@ coverage/
 # Uploaded images (user content must not be committed)
 Backend/uploads/*
 !Backend/uploads/.gitkeep
+
+# Owner ID documents – sensitive, must NEVER be committed
+Backend/private-uploads/
